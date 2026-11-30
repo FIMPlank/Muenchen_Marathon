@@ -26,7 +26,7 @@ export function TabBar() {
             >
               <span className={`absolute top-1.5 h-[3px] rounded-full bg-race-500 transition-all duration-300 ${active ? 'w-6 opacity-100' : 'w-0 opacity-0'}`} aria-hidden />
               <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
-              <span className="font-condensed text-[0.68rem] tracking-[0.1em]">{t(x.label)}</span>
+              <span className="max-w-full truncate px-0.5 font-condensed text-[0.64rem] tracking-[0.05em]">{t(x.label)}</span>
             </button>
           )
         })}
