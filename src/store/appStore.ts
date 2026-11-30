@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
-import type { Change, ChecklistEntry, Dare, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
+import type { Change, ChecklistEntry, Dare, Edition, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
 import { SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
@@ -55,7 +55,8 @@ export interface AppState {
   // session
   booting: boolean
   me: Profile | null
-  // data
+  // data (only rows of the ACTIVE edition are kept; switching edition reloads)
+  edition: Edition
   profiles: ById<Profile>
   stops: Stop[]
   checklist: ById<ChecklistEntry>
@@ -123,6 +124,7 @@ export interface AppState {
 export const useApp = create<AppState>((set, get) => ({
   booting: true,
   me: null,
+  edition: 'christkindl',
   profiles: {},
   stops: SEED_STOPS,
   checklist: {},
