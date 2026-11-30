@@ -1,4 +1,5 @@
-import { Check, Flag, MapPin, Wine } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Beer, Check, Flag, MapPin, Wine } from 'lucide-react'
 import { useT } from '../../i18n'
 import type { Stop } from '../../lib/backend/types'
 import type { StopStatus } from '../../store/appStore'
@@ -14,6 +15,8 @@ export function SplitRow({
   split,
   onOpen,
   onToggle,
+  mass = false,
+  extra,
 }: {
   stop: Stop
   status: StopStatus
@@ -23,12 +26,15 @@ export function SplitRow({
   split: string | null
   onOpen: () => void
   onToggle: () => void
+  /** München edition: the big toggle is the Maß (testid checklist-mass-*) */
+  mass?: boolean
+  extra?: ReactNode
 }) {
   const t = useT()
   const current = status === 'current'
   const done = status === 'done'
   return (
-    <li className={`relative flex items-center gap-3 py-3.5 pl-4 pr-3 sm:gap-5 sm:pl-6 sm:pr-4 ${current ? 'bg-race-500/[0.07]' : ''}`}>
+    <li className={`relative flex flex-wrap items-center gap-3 py-3.5 pl-4 pr-3 sm:gap-5 sm:pl-6 sm:pr-4 ${current ? 'bg-race-500/[0.07]' : ''}`}>
       {current && <span className="absolute inset-y-0 left-0 w-[3px] bg-race-500" aria-hidden />}
       <button onClick={onOpen} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 text-left sm:gap-5">
         <span className="w-10 shrink-0 sm:w-12">
@@ -55,9 +61,9 @@ export function SplitRow({
         </span>
       </button>
       <button
-        data-testid={`checklist-gluehwein-${stop.id}`}
+        data-testid={mass ? `checklist-mass-${stop.id}` : `checklist-gluehwein-${stop.id}`}
         aria-pressed={has}
-        aria-label={`${t('gluehwein')} – ${stop.name}`}
+        aria-label={`${mass ? t('muenchenRuleMass') : t('gluehwein')} – ${stop.name}`}
         onClick={onToggle}
         className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full transition-[transform,background-color,box-shadow] duration-200 active:scale-90 ${
           has
@@ -65,8 +71,9 @@ export function SplitRow({
             : 'border-[1.5px] border-paper/20 text-paper hover:border-paper/45'
         }`}
       >
-        {has ? <Check key="on" size={30} strokeWidth={3} className="animate-pop" /> : <Wine key="off" size={26} strokeWidth={1.9} />}
+        {has ? <Check key="on" size={30} strokeWidth={3} className="animate-pop" /> : (mass ? <Beer key="off" size={26} strokeWidth={1.9} /> : <Wine key="off" size={26} strokeWidth={1.9} />)}
       </button>
+      {extra && <div className="basis-full pb-1 pl-[3.25rem] sm:pl-[4.25rem]">{extra}</div>}
     </li>
   )
 }

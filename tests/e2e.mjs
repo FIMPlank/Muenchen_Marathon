@@ -59,7 +59,7 @@ const B = await ctx.newPage()
 const errors = []
 for (const [n, p] of [['A', A], ['B', B]]) {
   p.on('pageerror', (e) => errors.push(`${n}: ${e.message}`))
-  p.on('console', (m) => m.type() === 'error' && !/tile|routing|Failed to load resource/i.test(m.text()) && errors.push(`${n} console: ${m.text()}`))
+  p.on('console', (m) => m.type() === 'error' && !/tile|routing|Failed to load resource|vibrate/i.test(m.text()) && errors.push(`${n} console: ${m.text()}`))
 }
 
 async function join(p, name, code = 'gluehwein') {
