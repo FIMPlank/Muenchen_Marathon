@@ -11,6 +11,7 @@ export type Database = {
     Tables: {
       checklist_entries: {
         Row: {
+          edition: string
           created_at: string
           id: string
           kind: string
@@ -19,6 +20,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          edition?: string
           created_at?: string
           id?: string
           kind: string
@@ -27,6 +29,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          edition?: string
           created_at?: string
           id?: string
           kind?: string
@@ -88,6 +91,7 @@ export type Database = {
       }
       dares: {
         Row: {
+          edition: string
           created_at: string
           done_at: string | null
           from_user: string
@@ -96,6 +100,7 @@ export type Database = {
           to_user: string
         }
         Insert: {
+          edition?: string
           created_at?: string
           done_at?: string | null
           from_user?: string
@@ -104,6 +109,7 @@ export type Database = {
           to_user: string
         }
         Update: {
+          edition?: string
           created_at?: string
           done_at?: string | null
           from_user?: string
@@ -130,6 +136,7 @@ export type Database = {
       }
       photos: {
         Row: {
+          edition: string
           caption: string | null
           created_at: string
           height: number | null
@@ -140,6 +147,7 @@ export type Database = {
           width: number | null
         }
         Insert: {
+          edition?: string
           caption?: string | null
           created_at?: string
           height?: number | null
@@ -150,6 +158,7 @@ export type Database = {
           width?: number | null
         }
         Update: {
+          edition?: string
           caption?: string | null
           created_at?: string
           height?: number | null
@@ -175,6 +184,12 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      settings: {
+        Row: { id: number; edition: string }
+        Insert: { id?: number; edition?: string }
+        Update: { id?: number; edition?: string }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -202,6 +217,7 @@ export type Database = {
       }
       stops: {
         Row: {
+          edition: string
           id: number
           lat: number
           lng: number
@@ -211,6 +227,7 @@ export type Database = {
           subtitle: string | null
         }
         Insert: {
+          edition?: string
           id: number
           lat: number
           lng: number
@@ -220,6 +237,7 @@ export type Database = {
           subtitle?: string | null
         }
         Update: {
+          edition?: string
           id?: number
           lat?: number
           lng?: number
@@ -238,6 +256,7 @@ export type Database = {
       admin_upsert_stop: {
         Args: { p_id: number | null; p_name: string; p_subtitle: string | null; p_lat: number; p_lng: number; p_radius: number }
         Returns: {
+          edition: string
           id: number
           lat: number
           lng: number
@@ -249,10 +268,13 @@ export type Database = {
       }
       admin_delete_stop: { Args: { p_id: number }; Returns: undefined }
       admin_reorder_stops: { Args: { p_ids: number[] }; Returns: undefined }
+      admin_set_edition: { Args: { p: string }; Returns: undefined }
+      admin_set_group_code: { Args: { p_edition: string; p_code: string }; Returns: undefined }
+      admin_get_group_codes: { Args: never; Returns: Json }
       admin_delete_member: { Args: { p_user: string }; Returns: undefined }
       complete_dare: {
         Args: { p_id: string }
-        Returns: { created_at: string; done_at: string | null; from_user: string; id: string; text: string; to_user: string }
+        Returns: { created_at: string; done_at: string | null; edition: string; from_user: string; id: string; text: string; to_user: string }
       }
       is_member: { Args: never; Returns: boolean }
       join_group: {

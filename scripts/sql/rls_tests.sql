@@ -58,7 +58,8 @@ select pg_temp.expect_count(:C, 'select 1 from marathon.profiles', 0, 'non-membe
 select pg_temp.expect_fail(:C, $q$insert into marathon.locations (user_id, lat, lng) values (auth.uid(), 48.1, 11.5)$q$, 'non-member cannot share location');
 
 -- ── members read ──
-select pg_temp.expect_count(:A, 'select 1 from marathon.stops', 9, 'member reads all 9 stops');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where edition = 'christkindl'$q$, 9, 'member reads all 9 Christkindl stops');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where edition = 'muenchen'$q$, 6, 'member reads the 6 brewery stops');
 select pg_temp.expect_count(:A, 'select 1 from marathon.profiles', 2, 'member reads all profiles');
 
 -- ── checklist ──
@@ -125,22 +126,75 @@ end $$;
 select pg_temp.expect_fail(:C, $q$select marathon.admin_upsert_stop(null, 'Hack', null, 48.1, 11.5, 50)$q$, 'non-member cannot add stop');
 select pg_temp.expect_fail(:C, $q$select marathon.admin_delete_member('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')$q$, 'non-member cannot delete member');
 select pg_temp.expect_fail(:A, $q$insert into marathon.stops (id, "order", name, lat, lng) values (99, 99, 'x', 48, 11)$q$, 'direct stop insert blocked');
-select pg_temp.exec_as(:A, $q$select marathon.admin_upsert_stop(null, ' Sendlinger Tor ', 'Neuer Markt', 48.1339, 11.5670, 60)$q$, 'A adds checkpoint 10');
-select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 10 and "order" = 10 and name = 'Sendlinger Tor'$q$, 1, 'new stop appended at end');
-select pg_temp.exec_as(:B, $q$select marathon.admin_upsert_stop(10, 'Sendlinger Tor Markt', null, 48.134, 11.567, 70)$q$, 'B renames it');
-select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 10 and subtitle is null and radius_m = 70$q$, 1, 'rename/radius saved');
+select pg_temp.exec_as(:A, $q$select marathon.admin_upsert_stop(null, ' Sendlinger Tor ', 'Neuer Markt', 48.1339, 11.5670, 60)$q$, 'A adds checkpoint (id 107, order 10)');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 107 and "order" = 10 and edition = 'christkindl' and name = 'Sendlinger Tor'$q$, 1, 'new stop appended at end of ACTIVE edition');
+select pg_temp.exec_as(:B, $q$select marathon.admin_upsert_stop(107, 'Sendlinger Tor Markt', null, 48.134, 11.567, 70)$q$, 'B renames it');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 107 and subtitle is null and radius_m = 70$q$, 1, 'rename/radius saved');
 select pg_temp.expect_fail(:A, $q$select marathon.admin_reorder_stops(array[1,2,3])$q$, 'reorder with missing ids rejected');
-select pg_temp.exec_as(:A, $q$select marathon.admin_reorder_stops(array[10,1,2,3,4,5,6,7,8,9])$q$, 'A moves stop 10 to the front');
-select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where (id = 10 and "order" = 1) or (id = 9 and "order" = 10)$q$, 2, 'order updated');
+select pg_temp.exec_as(:A, $q$select marathon.admin_reorder_stops(array[107,1,2,3,4,5,6,7,8,9])$q$, 'A moves stop 107 to the front');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where (id = 107 and "order" = 1) or (id = 9 and "order" = 10)$q$, 2, 'order updated');
 select pg_temp.exec_as(:B, $q$insert into marathon.checklist_entries (user_id, stop_id, kind) values (auth.uid(), 2, 'checkin')$q$, 'B checks in at stop 2');
 select pg_temp.exec_as(:B, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, label) values (auth.uid(), 2, 'treat', 'Crêpe')$q$, 'B logs treat at stop 2');
 select pg_temp.exec_as(:A, $q$select marathon.admin_delete_stop(2)$q$, 'A deletes stop 2');
 select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where stop_id = 2$q$, 0, 'entries at stop 2 gone');
 select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where kind = 'treat' and label = 'Crêpe' and stop_id is null$q$, 1, 'treat kept without stop');
-select pg_temp.expect_count(:A, $q$select 1 from marathon.stops s join generate_series(1, 9) g on g = s."order"$q$, 9, 'order compacted to 1..9');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops s join generate_series(1, 9) g on g = s."order" where s.edition = 'christkindl'$q$, 9, 'order compacted to 1..9');
 select pg_temp.exec_as(:A, $q$select marathon.admin_delete_member('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')$q$, 'A deletes member B');
 select pg_temp.expect_count(:A, $q$select 1 from marathon.profiles where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$q$, 0, 'B profile gone');
 select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$q$, 0, 'B entries gone');
+
+
+-- ── editions (München Marathon) ──
+select pg_temp.expect_count(:C, 'select 1 from marathon.settings', 0, 'non-member cannot read settings');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.settings where edition = 'christkindl'$q$, 1, 'member reads settings (default christkindl)');
+select pg_temp.expect_fail(:A, $q$update marathon.settings set edition = 'muenchen' where true$q$, 'direct settings update blocked');
+select pg_temp.expect_fail(:C, $q$select marathon.admin_set_edition('muenchen')$q$, 'non-member cannot switch edition');
+select pg_temp.expect_fail(:C, $q$select marathon.admin_get_group_codes()$q$, 'non-member cannot read codes');
+select pg_temp.expect_fail(:A, $q$select marathon.admin_set_edition('bogus')$q$, 'unknown edition rejected');
+select pg_temp.expect_fail(:A, $q$select marathon.admin_set_group_code('muenchen', 'ab')$q$, 'code shorter than 3 rejected');
+select pg_temp.exec_as(:A, $q$select marathon.admin_set_group_code('muenchen', ' Prost2026 ')$q$, 'A sets München code');
+select pg_temp.expect_count(:A, $q$select 1 from (select marathon.admin_get_group_codes() j) q where j->>'muenchen' = 'Prost2026' and j->>'christkindl' = 'Gluehwein2026'$q$, 1, 'codes per edition readable');
+-- join checks the ACTIVE edition's code
+select pg_temp.expect_fail(:C, $q$select marathon.join_group('Prost2026', 'Cleo', '🍺', '#3a86ff')$q$, 'München code rejected while Christkindl is active');
+select pg_temp.exec_as(:A, $q$select marathon.admin_set_edition('muenchen')$q$, 'A switches to München');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.settings where edition = 'muenchen'$q$, 1, 'edition switched');
+select pg_temp.expect_fail(:C, $q$select marathon.join_group('Gluehwein2026', 'Cleo', '🍺', '#3a86ff')$q$, 'Christkindl code rejected while München is active');
+select pg_temp.exec_as(:C, $q$select marathon.join_group('prost2026', 'Cleo', '🍺', '#3a86ff')$q$, 'C joins with München code');
+-- stops: order unique per edition; admin ops scoped to active edition
+select pg_temp.exec_as(:A, $q$select marathon.admin_upsert_stop(null, 'Weißes Bräuhaus', null, 48.137, 11.579, 60)$q$, 'A adds a stop in München edition');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 108 and edition = 'muenchen' and "order" = 7$q$, 1, 'new stop: München edition, order 7');
+select pg_temp.expect_fail(:A, $q$select marathon.admin_reorder_stops(array[101,102,103])$q$, 'reorder must list every stop of the active edition');
+select pg_temp.expect_fail(:A, $q$select marathon.admin_reorder_stops(array[1,2,3,4,5,6,7,8,9])$q$, 'reorder with other edition ids rejected');
+select pg_temp.exec_as(:A, $q$select marathon.admin_reorder_stops(array[108,101,102,103,104,105,106])$q$, 'A reorders München stops');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where (id = 108 and "order" = 1 and edition = 'muenchen') or (id = 106 and "order" = 7)$q$, 2, 'München order updated');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where edition = 'christkindl' and id = 107 and "order" = 1$q$, 1, 'Christkindl order untouched');
+select pg_temp.expect_fail(:A, $q$update marathon.stops set "order" = 2 where id = 101$q$, 'direct stop update blocked');
+select pg_temp.exec_as(:A, $q$select marathon.admin_delete_stop(108)$q$, 'A deletes the extra München stop');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops s join generate_series(1, 6) g on g = s."order" where s.edition = 'muenchen'$q$, 6, 'München order compacted to 1..6');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops s join generate_series(1, 9) g on g = s."order" where s.edition = 'christkindl'$q$, 9, 'Christkindl order untouched by München delete');
+-- Maß / Weißbier / Brotzeit
+select pg_temp.exec_as(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 101, 'mass', 'muenchen')$q$, 'A logs Maß at stop 101');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 101, 'mass', 'muenchen')$q$, 'second Maß at same stop rejected');
+select pg_temp.exec_as(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 102, 'weissbier', 'muenchen')$q$, '1st Weißbier at stop 102');
+select pg_temp.exec_as(:A, $q$insert into marathon.checklist_entries (id, user_id, stop_id, kind, edition) values ('44444444-4444-4444-8444-444444444444', auth.uid(), 102, 'weissbier', 'muenchen')$q$, '2nd Weißbier at stop 102');
+select pg_temp.exec_as(:A, $q$insert into marathon.checklist_entries (id, user_id, stop_id, kind, edition) values ('44444444-4444-4444-8444-444444444444', auth.uid(), 102, 'weissbier', 'muenchen') on conflict (id) do nothing$q$, 'retry of 2nd Weißbier is a no-op');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 102, 'weissbier', 'muenchen')$q$, '3rd Weißbier at stop 102 → weissbier_rule');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 103, 'weissbier', 'muenchen')$q$, 'Weißbier at another stop → weissbier_rule');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), null, 'weissbier', 'muenchen')$q$, 'Weißbier without stop rejected');
+select pg_temp.exec_as(:C, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), 103, 'weissbier', 'muenchen')$q$, 'rule is per user (C may use Weißbier at 103)');
+select pg_temp.exec_as(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, label, edition) values (auth.uid(), null, 'brotzeit', 'Obazda', 'muenchen')$q$, 'Brotzeit on the way allowed');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, edition) values (auth.uid(), null, 'mass', 'muenchen')$q$, 'Maß without stop rejected');
+select pg_temp.expect_fail(:A, $q$insert into marathon.checklist_entries (user_id, stop_id, kind) values (auth.uid(), 101, 'bogus')$q$, 'unknown kind rejected');
+select pg_temp.exec_as(:A, $q$select marathon.admin_delete_stop(102)$q$, 'A deletes stop 102');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where kind = 'weissbier' and user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$q$, 0, 'Weißbier entries of deleted stop gone');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where kind = 'brotzeit' and stop_id is null$q$, 1, 'Brotzeit kept');
+select pg_temp.exec_as(:A, $q$select marathon.admin_set_edition('christkindl')$q$, 'A switches back to Christkindl');
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'marathon' and tablename = 'settings') then
+    raise exception 'TEST FAILED: settings not in realtime publication';
+  end if;
+  raise notice 'ok  – settings are realtime';
+end $$;
 
 -- ── anon role is locked out ──
 do $$ begin

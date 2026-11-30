@@ -12,7 +12,7 @@
  */
 import { createStore, get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval'
 import { config } from '../../config'
-import { SEED_STOPS } from '../../data/stops'
+import { SEED_BREWERIES, SEED_STOPS } from '../../data/stops'
 import { uuid } from '../geo'
 import {
   BackendError,
@@ -24,6 +24,8 @@ import {
   type Profile,
   type Stop,
   type Dare,
+  type Edition,
+  type GroupSettings,
   type SubscribeHandlers,
 } from './types'
 
@@ -31,7 +33,10 @@ const P = 'cmm.demo.'
 const SESSION_KEY = 'cmm.demo.session'
 type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops' | 'dares'
 type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo; stops: Stop; dares: Dare }
-type Msg = { table: TableName; change: Change<RowOf[TableName]> }
+type Msg = { table: TableName; change: Change<RowOf[TableName]> } | { table: 'settings'; settings: GroupSettings }
+const SETTINGS_KEY = P + 'settings'
+const CODES_KEY = P + 'codes'
+const DEFAULT_CODES = (): Record<Edition, string> => ({ christkindl: config.demoGroupCode, muenchen: 'prost' })
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms + Math.random() * 60))
 
@@ -57,15 +62,43 @@ function write<T extends TableName>(t: T, data: Record<string, RowOf[T]>) {
   localStorage.setItem(P + t, JSON.stringify(data))
 }
 /** stops are a stored table (editable by admin), seeded from SEED_STOPS on first use */
+const ALL_SEED = [...SEED_STOPS, ...SEED_BREWERIES]
 function readStops(): Record<string, Stop> {
+  const seed = () => Object.fromEntries(ALL_SEED.map((x) => [String(x.id), x]))
   try {
-    if (localStorage.getItem(P + 'stops') == null) write('stops', Object.fromEntries(SEED_STOPS.map((x) => [String(x.id), x])))
+    if (localStorage.getItem(P + 'stops') == null) write('stops', seed())
+    else {
+      // migrate data stored before editions existed: tag old rows, add the breweries
+      const rows = read('stops')
+      let dirty = false
+      for (const x of Object.values(rows)) if (!x.edition) (x.edition = 'christkindl'), (dirty = true)
+      for (const b of SEED_BREWERIES) if (!rows[String(b.id)] && !Object.values(rows).some((x) => x.edition === 'muenchen')) (rows[String(b.id)] = b), (dirty = true)
+      if (dirty) write('stops', rows)
+    }
   } catch {
-    return Object.fromEntries(SEED_STOPS.map((x) => [String(x.id), x]))
+    return seed()
   }
   return read('stops')
 }
 const sortedStops = (rows: Record<string, Stop>) => Object.values(rows).sort((a, b) => a.order - b.order)
+const stopsOf = (rows: Record<string, Stop>, ed: Edition) => sortedStops(rows).filter((x) => x.edition === ed)
+
+function readSettings(): GroupSettings {
+  try {
+    const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') as GroupSettings | null
+    return { edition: v?.edition === 'muenchen' ? 'muenchen' : 'christkindl' }
+  } catch {
+    return { edition: 'christkindl' }
+  }
+}
+function readCodes(): Record<Edition, string> {
+  try {
+    return { ...DEFAULT_CODES(), ...(JSON.parse(localStorage.getItem(CODES_KEY) || '{}') as Partial<Record<Edition, string>>) }
+  } catch {
+    return DEFAULT_CODES()
+  }
+}
+const inEdition = <T extends { edition?: Edition }>(rows: T[], ed: Edition) => rows.filter((r) => (r.edition ?? 'christkindl') === ed)
 
 export function createLocalBackend(): Backend {
   const blobStore = createStore('cmm-demo-photos', 'blobs')
@@ -75,6 +108,10 @@ export function createLocalBackend(): Backend {
 
   const deliver = (m: Msg) => {
     for (const h of subs) {
+      if (m.table === 'settings') {
+        h.settings?.(m.settings)
+        continue
+      }
       const fn = h[m.table] as ((c: Change<unknown>) => void) | undefined
       fn?.(m.change)
     }
@@ -83,6 +120,7 @@ export function createLocalBackend(): Backend {
   // fallback for browsers without BroadcastChannel: diff via storage event
   if (!channel && typeof window !== 'undefined') {
     window.addEventListener('storage', (e) => {
+      if (e.key === SETTINGS_KEY) return deliver({ table: 'settings', settings: readSettings() })
       if (!e.key?.startsWith(P)) return
       const table = e.key.slice(P.length) as TableName
       if (!['profiles', 'checklist', 'locations', 'photos', 'stops', 'dares'].includes(table)) return
@@ -123,7 +161,7 @@ export function createLocalBackend(): Backend {
 
     async join(input) {
       await delay()
-      if (input.groupCode.trim().toLowerCase() !== config.demoGroupCode.trim().toLowerCase())
+      if (input.groupCode.trim().toLowerCase() !== readCodes()[readSettings().edition].trim().toLowerCase())
         throw new BackendError('bad_code', 'Wrong group code')
       let id = myId()
       if (!id) {
@@ -175,13 +213,17 @@ export function createLocalBackend(): Backend {
 
     async fetchAll() {
       await delay()
+      const settings = readSettings()
+      const ed = settings.edition
+      const norm = <T extends { edition?: Edition }>(rows: T[]) => inEdition(rows, ed).map((r) => ({ ...r, edition: ed }))
       return {
+        settings,
         profiles: Object.values(read('profiles')),
-        stops: sortedStops(readStops()),
-        checklist: Object.values(read('checklist')),
+        stops: stopsOf(readStops(), ed),
+        checklist: norm(Object.values(read('checklist'))),
         locations: Object.values(read('locations')),
-        photos: Object.values(read('photos')),
-        dares: Object.values(read('dares')),
+        photos: norm(Object.values(read('photos'))),
+        dares: norm(Object.values(read('dares'))),
       }
     },
 
@@ -200,11 +242,20 @@ export function createLocalBackend(): Backend {
       if (entry.user_id !== id) throw new BackendError('unknown', 'RLS: can only write own rows')
       const rows = read('checklist')
       if (rows[entry.id]) return rows[entry.id]
-      if (entry.kind !== 'treat') {
-        const dup = Object.values(rows).find((r) => r.user_id === id && r.kind === entry.kind && r.stop_id === entry.stop_id)
+      if (entry.kind !== 'treat' && entry.kind !== 'brotzeit' && entry.stop_id == null)
+        throw new BackendError('unknown', 'checklist_stop_required')
+      const ed = readSettings().edition
+      const mine = (r: ChecklistEntry) => r.user_id === id && (r.edition ?? 'christkindl') === (entry.edition ?? ed)
+      if (entry.kind === 'gluehwein' || entry.kind === 'checkin' || entry.kind === 'mass') {
+        const dup = Object.values(rows).find((r) => mine(r) && r.kind === entry.kind && r.stop_id === entry.stop_id)
         if (dup) return dup
       }
-      const row: ChecklistEntry = { ...entry, created_at: entry.created_at ?? new Date().toISOString() }
+      if (entry.kind === 'weissbier') {
+        // once per tour: max 2 Weißbier, all at the SAME brewery
+        const wb = Object.values(rows).filter((r) => mine(r) && r.kind === 'weissbier')
+        if (wb.some((r) => r.stop_id !== entry.stop_id) || wb.length >= 2) throw new BackendError('unknown', 'weissbier_rule')
+      }
+      const row: ChecklistEntry = { ...entry, edition: entry.edition ?? ed, created_at: entry.created_at ?? new Date().toISOString() }
       rows[row.id] = row
       write('checklist', rows)
       emit({ table: 'checklist', change: { type: 'upsert', row } })
@@ -268,6 +319,7 @@ export function createLocalBackend(): Backend {
         width: input.width,
         height: input.height,
         created_at: input.created_at,
+        edition: readSettings().edition,
       }
       rows[row.id] = row
       write('photos', rows)
@@ -307,10 +359,12 @@ export function createLocalBackend(): Backend {
       const list = Object.values(rows)
       let stop: Stop
       if (id == null) {
+        const ed = readSettings().edition
         stop = {
           id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1,
-          order: list.reduce((m, x) => Math.max(m, x.order), 0) + 1,
+          order: list.filter((x) => x.edition === ed).reduce((m, x) => Math.max(m, x.order), 0) + 1,
           ...input,
+          edition: ed,
         }
       } else {
         const cur = rows[String(id)]
@@ -327,12 +381,13 @@ export function createLocalBackend(): Backend {
       await delay()
       requireMember()
       const rows = readStops()
-      if (!rows[String(id)]) return
-      // Glühwein/check-ins need a stop → remove them; treats + photos keep stop_id = null
+      const gone = rows[String(id)]
+      if (!gone) return
+      // entries that need a stop → remove them; treats / Brotzeiten + photos keep stop_id = null
       const entries = read('checklist')
       for (const [k, e] of Object.entries(entries)) {
         if (e.stop_id !== id) continue
-        if (e.kind === 'treat') {
+        if (e.kind === 'treat' || e.kind === 'brotzeit') {
           entries[k] = { ...e, stop_id: null }
           emit({ table: 'checklist', change: { type: 'upsert', row: entries[k] } })
         } else {
@@ -350,7 +405,7 @@ export function createLocalBackend(): Backend {
       write('photos', photos)
       delete rows[String(id)]
       emit({ table: 'stops', change: { type: 'delete', key: String(id) } })
-      sortedStops(rows).forEach((x, i) => {
+      stopsOf(rows, gone.edition).forEach((x, i) => {
         if (x.order !== i + 1) {
           rows[String(x.id)] = { ...x, order: i + 1 }
           emit({ table: 'stops', change: { type: 'upsert', row: rows[String(x.id)] } })
@@ -363,7 +418,7 @@ export function createLocalBackend(): Backend {
       await delay()
       requireMember()
       const rows = readStops()
-      const keys = Object.keys(rows).sort()
+      const keys = stopsOf(rows, readSettings().edition).map((x) => String(x.id)).sort()
       if (ids.length !== keys.length || [...ids].map(String).sort().join() !== keys.join())
         throw new BackendError('unknown', 'reorder must contain every stop exactly once')
       ids.forEach((id, i) => {
@@ -388,7 +443,7 @@ export function createLocalBackend(): Backend {
       const cutoff = Date.now() - 30 * 60_000
       if (Object.values(rows).some((d) => d.from_user === from_user && new Date(d.created_at).getTime() > cutoff))
         throw new BackendError('unknown', 'dare_cooldown')
-      const row: Dare = { id, from_user, to_user, text: body, created_at: new Date().toISOString(), done_at: null }
+      const row: Dare = { id, from_user, to_user, text: body, created_at: new Date().toISOString(), done_at: null, edition: readSettings().edition }
       rows[id] = row
       write('dares', rows)
       emit({ table: 'dares', change: { type: 'upsert', row } })
@@ -405,6 +460,29 @@ export function createLocalBackend(): Backend {
       rows[dareId] = { ...d, done_at: new Date().toISOString() }
       write('dares', rows)
       emit({ table: 'dares', change: { type: 'upsert', row: rows[dareId] } })
+    },
+
+    async adminSetEdition(edition) {
+      await delay()
+      requireMember()
+      if (edition !== 'christkindl' && edition !== 'muenchen') throw new BackendError('unknown', 'bad_edition')
+      const settings: GroupSettings = { edition }
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+      emit({ table: 'settings', settings })
+    },
+
+    async adminSetGroupCode(edition, code) {
+      await delay()
+      requireMember()
+      const v = code.trim()
+      if (v.length < 3 || v.length > 40) throw new BackendError('unknown', 'bad_code_length')
+      localStorage.setItem(CODES_KEY, JSON.stringify({ ...readCodes(), [edition]: v }))
+    },
+
+    async adminGetGroupCodes() {
+      await delay()
+      requireMember()
+      return readCodes()
     },
 
     async adminDeleteMember(userId) {

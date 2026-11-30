@@ -45,6 +45,7 @@ function optimisticPhoto(q: QueueItem): Photo {
     user_id: q.user_id,
     stop_id: q.stop_id,
     storage_path: 'pending/' + q.id,
+    edition: useApp.getState().edition,
     caption: q.caption,
     width: q.width,
     height: q.height,
