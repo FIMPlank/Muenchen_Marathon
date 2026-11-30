@@ -8,7 +8,7 @@ const KEY = 'cmm.krampusIntroSeen'
 /** Full-screen "DER KRAMPUS IST DA" title card, once per activation (per day). */
 export function KrampusIntro() {
   const t = useT()
-  const active = useApp((s) => s.krampusActive)
+  const active = useApp((s) => s.krampusActive && s.edition === 'christkindl')
   const [show, setShow] = useState(false)
   const prev = useRef(false)
   useEffect(() => {

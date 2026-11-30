@@ -4,8 +4,8 @@ import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { backend, BackendError } from '../lib/backend'
 import { config } from '../config'
-import { AVATAR_COLORS, AVATAR_EMOJIS } from '../data/avatars'
-import { SEED_STOPS } from '../data/stops'
+import { AVATAR_COLORS, AVATAR_EMOJIS, AVATAR_EMOJIS_MUC } from '../data/avatars'
+import { SEED_BREWERIES, SEED_STOPS } from '../data/stops'
 import { LANGS } from '../i18n/strings'
 import { CoursePoster } from '../components/brand/CoursePoster'
 import { RaceBib } from '../components/brand/RaceBib'
@@ -24,9 +24,11 @@ export function JoinScreen() {
   const t = useT()
   const setMe = useApp((s) => s.setMe)
   const lang = useApp((s) => s.lang)
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const setLang = useApp((s) => s.setLang)
   const [name, setName] = useState('')
-  const [emoji, setEmoji] = useState(() => AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)])
+  const emojis = muc ? AVATAR_EMOJIS_MUC : AVATAR_EMOJIS
+  const [emoji, setEmoji] = useState(() => emojis[Math.floor(Math.random() * emojis.length)])
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)])
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,12 +92,12 @@ export function JoinScreen() {
             <div className="relative min-h-0 [grid-area:poster] @2xl:-mr-6">
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-2 top-1/2 -translate-y-1/2 select-none font-display leading-none text-transparent [-webkit-text-stroke:1px_rgba(243,238,228,.09)]"
+                className="pointer-events-none absolute -right-2 top-1/2 -translate-y-1/2 select-none font-display leading-none text-transparent [-webkit-text-stroke:1px_rgb(var(--paper-rgb)/.09)]"
                 style={{ fontSize: 'min(30cqw, 19rem)' }}
               >
                 26
               </span>
-              <CoursePoster stops={SEED_STOPS} labels className="relative mx-auto h-full max-h-[56vh] w-full @2xl:max-h-none" />
+              <CoursePoster stops={muc ? SEED_BREWERIES : SEED_STOPS} labels className="relative mx-auto h-full max-h-[56vh] w-full @2xl:max-h-none" />
             </div>
           </div>
 
@@ -140,7 +142,7 @@ export function JoinScreen() {
 
             <Field label={t('joinAvatar')}>
               <div className="grid grid-cols-8 gap-1.5 [&>button]:max-h-11">
-                {AVATAR_EMOJIS.map((e) => {
+                {emojis.map((e) => {
                   const on = emoji === e
                   return (
                     <button
@@ -150,7 +152,7 @@ export function JoinScreen() {
                       aria-label={e}
                       onClick={() => setEmoji(e)}
                       className={`pressable flex aspect-square items-center justify-center rounded-full text-[1.35rem] ${on ? 'animate-pop bg-paper/10' : 'bg-paper/[0.04] hover:bg-paper/[0.08]'}`}
-                      style={on ? { boxShadow: '0 0 0 2px #0a0d13, 0 0 0 4px #ff3d2e' } : undefined}
+                      style={on ? { boxShadow: '0 0 0 2px var(--color-ink-900), 0 0 0 4px var(--color-race-500)' } : undefined}
                     >
                       {e}
                     </button>
@@ -173,7 +175,7 @@ export function JoinScreen() {
                       className="pressable flex aspect-square items-center justify-center rounded-full"
                       style={{
                         background: `radial-gradient(110% 110% at 30% 22%, color-mix(in srgb, ${c} 55%, white) 0%, ${c} 50%, color-mix(in srgb, ${c} 70%, black) 100%)`,
-                        boxShadow: on ? `0 0 0 2px #0a0d13, 0 0 0 4px ${c}` : 'inset 0 1px 1px rgba(255,255,255,.3)',
+                        boxShadow: on ? `0 0 0 2px var(--color-ink-900), 0 0 0 4px ${c}` : 'inset 0 1px 1px rgba(255,255,255,.3)',
                       }}
                     >
                       {on && <Check size={16} strokeWidth={3} className="animate-pop text-white drop-shadow" />}

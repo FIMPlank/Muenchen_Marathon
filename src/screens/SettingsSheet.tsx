@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, ChevronRight, Download, Flame, Languages, Loader2, LogOut, MonitorSmartphone, Radio, ShieldCheck, Smartphone, Snowflake, Sun } from 'lucide-react'
+import { Cat, Check, ChevronRight, Download, Flame, Languages, Loader2, LogOut, MonitorSmartphone, Radio, ShieldCheck, Smartphone, Snowflake, Sun } from 'lucide-react'
 import { requestShakePermission } from '../hooks/useShake'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { backend } from '../lib/backend'
 import { BottomSheet } from '../components/BottomSheet'
 import { RaceBib } from '../components/brand/RaceBib'
-import { AVATAR_COLORS, AVATAR_EMOJIS } from '../data/avatars'
+import { AVATAR_COLORS, AVATAR_EMOJIS, AVATAR_EMOJIS_MUC } from '../data/avatars'
 import { LANGS } from '../i18n/strings'
 import { config } from '../config'
 import { bibNumbers } from '../lib/brand'
@@ -80,6 +80,7 @@ export function SettingsSheet() {
   const wake = useApp((s) => s.wakeLockWanted)
   const setWake = useApp((s) => s.setWakeLockWanted)
   const lang = useApp((s) => s.lang)
+  const edition = useApp((s) => s.edition)
   const setLang = useApp((s) => s.setLang)
   const toast = useApp((s) => s.toast)
 
@@ -141,7 +142,7 @@ export function SettingsSheet() {
 
         <div className="eyebrow mb-2 mt-5">{t('joinAvatar')}</div>
         <div className="no-scrollbar fade-x -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1.5">
-          {AVATAR_EMOJIS.map((e) => {
+          {(edition === 'muenchen' ? AVATAR_EMOJIS_MUC : AVATAR_EMOJIS).map((e) => {
             const on = emoji === e
             return (
               <button
@@ -151,7 +152,7 @@ export function SettingsSheet() {
                 aria-label={e}
                 onClick={() => setEmoji(e)}
                 className={`pressable flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[1.4rem] ${on ? 'bg-paper/10' : 'bg-paper/[0.04]'}`}
-                style={on ? { boxShadow: '0 0 0 2px #0a0d13, 0 0 0 4px #ff3d2e' } : undefined}
+                style={on ? { boxShadow: '0 0 0 2px var(--color-ink-900), 0 0 0 4px var(--color-race-500)' } : undefined}
               >
                 {e}
               </button>
@@ -173,7 +174,7 @@ export function SettingsSheet() {
                 className="pressable flex aspect-square max-h-11 items-center justify-center rounded-full"
                 style={{
                   background: `radial-gradient(110% 110% at 30% 22%, color-mix(in srgb, ${c} 55%, white) 0%, ${c} 50%, color-mix(in srgb, ${c} 70%, black) 100%)`,
-                  boxShadow: on ? `0 0 0 2px #0a0d13, 0 0 0 4px ${c}` : 'inset 0 1px 1px rgba(255,255,255,.3)',
+                  boxShadow: on ? `0 0 0 2px var(--color-ink-900), 0 0 0 4px ${c}` : 'inset 0 1px 1px rgba(255,255,255,.3)',
                 }}
               >
                 {on && <Check size={15} strokeWidth={3} className="text-white drop-shadow" />}
@@ -209,7 +210,7 @@ export function SettingsSheet() {
           disabled={!wakeSupported}
           testId="toggle-wakelock"
         />
-        <ShakeRow />
+        {edition === 'christkindl' && <ShakeRow />}
       </Section>
 
       {/* ── Krampus-Modus ── */}
@@ -323,6 +324,7 @@ function ShakeRow() {
 /** Krampus-Modus: auto (21–05 h) / on / off */
 function KrampusSection() {
   const t = useT()
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const mode = useApp((s) => s.krampusMode)
   const setMode = useApp((s) => s.setKrampusMode)
   const opts = [
@@ -336,7 +338,7 @@ function KrampusSection() {
       <div className="px-4 py-3">
         <div className="flex items-start gap-4">
           <IconTile>
-            <Flame size={19} />
+            {muc ? <Cat size={19} /> : <Flame size={19} />}
           </IconTile>
           <p className="flex-1 pt-1 font-serif text-[1.02rem] leading-snug text-paper-dim">{t('krampusModeHint')}</p>
         </div>

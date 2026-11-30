@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
 import type { Change, ChecklistEntry, Dare, Edition, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
-import { SEED_STOPS } from '../data/stops'
+import { translate } from '../i18n'
+import { SEED_BREWERIES, SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
+import { config } from '../config'
 
 export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games' | 'admin'
 export interface Toast {
@@ -109,6 +111,11 @@ export interface AppState {
   // checklist (optimistic)
   toggleGluehwein(stopId: number): Promise<void>
   addTreat(label: string, stopId: number | null): Promise<void>
+  /** München edition */
+  toggleMass(stopId: number): Promise<void>
+  addWeissbier(stopId: number): Promise<void>
+  removeWeissbier(stopId: number): Promise<void>
+  addBrotzeit(label: string, stopId: number | null): Promise<void>
   checkIn(stopId: number): Promise<boolean>
   removeEntry(id: string): Promise<void>
 
@@ -124,7 +131,7 @@ export interface AppState {
 export const useApp = create<AppState>((set, get) => ({
   booting: true,
   me: null,
-  edition: 'christkindl',
+  edition: lsGet('cmm.edition') === 'muenchen' ? 'muenchen' : 'christkindl',
   profiles: {},
   stops: SEED_STOPS,
   checklist: {},
@@ -165,16 +172,24 @@ export const useApp = create<AppState>((set, get) => ({
   async loadAll() {
     const snap = await backend.fetchAll()
     const by = <T,>(rows: T[], k: (r: T) => string) => Object.fromEntries(rows.map((r) => [k(r), r]))
-    set((s) => ({
-      profiles: by(snap.profiles, (p) => p.id),
-      stops: snap.stops.length ? [...snap.stops].sort((a, b) => a.order - b.order) : s.stops,
-      // keep optimistic entries that the server doesn't know yet
-      checklist: { ...pendingOnly(s.checklist, snap.checklist), ...by(snap.checklist, (c) => c.id) },
-      locations: by(snap.locations, (l) => l.user_id),
-      photos: { ...s.photos, ...by(snap.photos, (p) => p.id) },
-      // keep optimistic (not yet confirmed) dares
-      dares: { ...pendingDaresOnly(s.dares), ...by(snap.dares ?? [], (d) => d.id) },
-    }))
+    const edition = snap.settings?.edition ?? get().edition
+    lsSet('cmm.edition', edition)
+    set((s) => {
+      const switched = edition !== s.edition
+      const fallback = edition === 'muenchen' ? SEED_BREWERIES : SEED_STOPS
+      return {
+        edition,
+        profiles: by(snap.profiles, (p) => p.id),
+        stops: snap.stops.length ? [...snap.stops].sort((a, b) => a.order - b.order) : switched ? fallback : s.stops,
+        // keep optimistic entries that the server doesn't know yet
+        checklist: { ...(switched ? {} : pendingOnly(s.checklist, snap.checklist)), ...by(snap.checklist, (c) => c.id) },
+        locations: by(snap.locations, (l) => l.user_id),
+        photos: { ...(switched ? {} : s.photos), ...by(snap.photos, (p) => p.id) },
+        // keep optimistic (not yet confirmed) dares
+        dares: { ...(switched ? {} : pendingDaresOnly(s.dares)), ...by(snap.dares ?? [], (d) => d.id) },
+        selectedStopId: switched ? null : s.selectedStopId,
+      }
+    })
   },
   startRealtime() {
     return backend.subscribe({
@@ -183,16 +198,24 @@ export const useApp = create<AppState>((set, get) => ({
         // my account was removed by an admin → back to the join screen
         if (c.type === 'delete' && c.key === get().me?.id) set({ me: null, tab: 'map' })
       },
+      settings: (st) => {
+        if (st.edition === get().edition) return
+        // admin switched the tour → drop the old edition's data right away, then reload
+        lsSet('cmm.edition', st.edition)
+        set({ edition: st.edition, stops: st.edition === 'muenchen' ? SEED_BREWERIES : SEED_STOPS, checklist: {}, photos: {}, dares: {}, selectedStopId: null })
+        get().loadAll().catch(() => {})
+      },
       stops: (c) =>
         set((s) => {
+          if (c.type === 'upsert' && c.row.edition !== s.edition) return {}
           const rest = s.stops.filter((x) => String(x.id) !== (c.type === 'delete' ? c.key : String(c.row.id)))
           const next = c.type === 'upsert' ? [...rest, c.row] : rest
           return { stops: next.sort((a, b) => a.order - b.order), selectedStopId: c.type === 'delete' && String(s.selectedStopId) === c.key ? null : s.selectedStopId }
         }),
-      checklist: (c) => set((s) => ({ checklist: applyChange(s.checklist, c, (r) => r.id) })),
+      checklist: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { checklist: applyChange(s.checklist, c, (r) => r.id) })),
       locations: (c) => set((s) => ({ locations: applyChange(s.locations, c, (r) => r.user_id) })),
-      photos: (c) => set((s) => ({ photos: applyChange(s.photos, c, (r) => r.id) })),
-      dares: (c) => set((s) => ({ dares: applyChange(s.dares, c, (r) => r.id) })),
+      photos: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { photos: applyChange(s.photos, c, (r) => r.id) })),
+      dares: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { dares: applyChange(s.dares, c, (r) => r.id) })),
       status: (r) => {
         const prev = get().realtime
         set({ realtime: r })
@@ -272,6 +295,27 @@ export const useApp = create<AppState>((set, get) => ({
   async addTreat(label, stopId) {
     await optimisticAdd(set, get, { kind: 'treat', stop_id: stopId, label: label.trim() || null })
   },
+  async toggleMass(stopId) {
+    const me = get().me
+    if (!me) return
+    const existing = Object.values(get().checklist).find((c) => c.user_id === me.id && c.kind === 'mass' && c.stop_id === stopId)
+    if (existing) await get().removeEntry(existing.id)
+    else await optimisticAdd(set, get, { kind: 'mass', stop_id: stopId, label: null })
+  },
+  async addWeissbier(stopId) {
+    await optimisticAdd(set, get, { kind: 'weissbier', stop_id: stopId, label: null })
+  },
+  async removeWeissbier(stopId) {
+    const me = get().me
+    if (!me) return
+    const mine = Object.values(get().checklist)
+      .filter((c) => c.user_id === me.id && c.kind === 'weissbier' && c.stop_id === stopId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    if (mine[0]) await get().removeEntry(mine[0].id)
+  },
+  async addBrotzeit(label, stopId) {
+    await optimisticAdd(set, get, { kind: 'brotzeit', stop_id: stopId, label: label.trim() || null })
+  },
   async checkIn(stopId) {
     const me = get().me
     if (!me) return false
@@ -302,7 +346,7 @@ export const useApp = create<AppState>((set, get) => ({
     const me = get().me
     const body = text.trim()
     if (!me || !body) return
-    const dare: Dare = { id: uuid(), from_user: me.id, to_user: toUser, text: body, created_at: new Date().toISOString(), done_at: null }
+    const dare: Dare = { id: uuid(), edition: get().edition, from_user: me.id, to_user: toUser, text: body, created_at: new Date().toISOString(), done_at: null }
     pendingDares.add(dare.id)
     set((s) => ({ dares: { ...s.dares, [dare.id]: dare } }))
     try {
@@ -363,7 +407,7 @@ async function optimisticAdd(
 ) {
   const me = get().me
   if (!me) return
-  const entry: ChecklistEntry = { id: uuid(), user_id: me.id, created_at: new Date().toISOString(), ...e }
+  const entry: ChecklistEntry = { id: uuid(), user_id: me.id, created_at: new Date().toISOString(), edition: get().edition, ...e }
   pendingIds.add(entry.id)
   set((s) => ({ checklist: { ...s.checklist, [entry.id]: entry } }))
   // retry a few times – spotty mobile data at the markets
@@ -382,6 +426,17 @@ async function optimisticAdd(
       return
     } catch (err) {
       if (!get().checklist[entry.id]) return // user removed it meanwhile
+      if (String((err as Error)?.message ?? err).includes('weissbier_rule')) {
+        // server-side rule (joker once per tour / max 2) → no retry, roll back
+        pendingIds.delete(entry.id)
+        set((s) => {
+          const next = { ...s.checklist }
+          delete next[entry.id]
+          return { checklist: next }
+        })
+        get().toast(translate(get().lang, 'muenchenRuleWeissbierFail'), 'error')
+        return
+      }
       await new Promise((r) => setTimeout(r, Math.min(30000, 1500 * 2 ** attempt)))
     }
   }
@@ -401,15 +456,23 @@ export function entriesFor(checklist: ById<ChecklistEntry>, userId: string) {
   return Object.values(checklist).filter((c) => c.user_id === userId)
 }
 
-/** a stop is done for a user if they checked in or had a Glühwein there */
+/** stop ids where the user logged 2 Weißbier (the joker pair) */
+export function weissbierPairStops(mine: ChecklistEntry[]): number[] {
+  const n: Record<number, number> = {}
+  for (const c of mine) if (c.kind === 'weissbier' && c.stop_id != null) n[c.stop_id] = (n[c.stop_id] ?? 0) + 1
+  return Object.entries(n).filter(([, v]) => v >= 2).map(([k]) => Number(k))
+}
+
+/** a stop is done for a user if they checked in or had a Glühwein / Maß / 2 Weißbier there */
 export function stopStatuses(stops: Stop[], checklist: ById<ChecklistEntry>, userId: string | undefined): Record<number, StopStatus> {
   const doneIds = new Set(
     userId
       ? entriesFor(checklist, userId)
-          .filter((c) => c.kind !== 'treat' && c.stop_id != null)
+          .filter((c) => c.stop_id != null && (c.kind === 'gluehwein' || c.kind === 'mass' || c.kind === 'checkin'))
           .map((c) => c.stop_id as number)
       : [],
   )
+  if (userId) for (const sid of weissbierPairStops(entriesFor(checklist, userId))) doneIds.add(sid)
   const out: Record<number, StopStatus> = {}
   let currentAssigned = false
   for (const s of [...stops].sort((a, b) => a.order - b.order)) {
@@ -425,7 +488,14 @@ export function stopStatuses(stops: Stop[], checklist: ById<ChecklistEntry>, use
 export function scoreFor(checklist: ById<ChecklistEntry>, userId: string, treatGoal: number) {
   const mine = entriesFor(checklist, userId)
   const gluehwein = new Set(mine.filter((c) => c.kind === 'gluehwein').map((c) => c.stop_id)).size
+  const massStops = new Set(mine.filter((c) => c.kind === 'mass').map((c) => c.stop_id))
+  const mass = massStops.size
+  // a Weißbier pair only counts where no Maß was logged (joker replaces the Maß)
+  const weissbier = weissbierPairStops(mine).filter((sid) => !massStops.has(sid)).length
   const treats = mine.filter((c) => c.kind === 'treat').length
+  const brotzeit = mine.filter((c) => c.kind === 'brotzeit').length
   const checkins = new Set(mine.filter((c) => c.kind === 'checkin').map((c) => c.stop_id)).size
-  return { gluehwein, treats, checkins, points: gluehwein * 2 + Math.min(treats, treatGoal) + checkins }
+  const points =
+    (gluehwein + mass + weissbier) * 2 + Math.min(treats, treatGoal) + Math.min(brotzeit, config.brotzeitGoal) + checkins
+  return { gluehwein, mass, weissbier, treats, brotzeit, checkins, points }
 }

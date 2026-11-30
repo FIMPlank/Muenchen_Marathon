@@ -10,7 +10,8 @@ type P = { x: number; y: number; r: number; vy: number; phase: number; amp: numb
 export function Snowfall() {
   // no snow at all in Krampus-Modus (embers instead)
   const krampus = useApp((s) => s.krampusActive)
-  return krampus ? null : <SnowCanvas />
+  const muc = useApp((s) => s.edition) === 'muenchen' // summer: no snow
+  return krampus || muc ? null : <SnowCanvas />
 }
 
 /** shake → a dense ~4 s flurry on top of the ambient snow */

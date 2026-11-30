@@ -1,0 +1,31 @@
+/** harmless "Gelbe Karte / Rote Karte" dares for the Löwen-Modus (München edition) */
+export const LOEWEN_DARE_PRESETS: Record<'de' | 'en', string[]> = {
+  de: [
+    'Gelbe Karte: Stimm ein Lied an. „Sechzig, Sechzig!“ reicht, aber laut.',
+    'Gelbe Karte: Ein Schluck Wasser für jede Maß, die du heute hattest.',
+    'Gelbe Karte: Mach 10 Kniebeugen direkt am Tisch.',
+    'Gelbe Karte: Die nächsten 5 Minuten nur Bairisch.',
+    'Gelbe Karte: Mach ein Selfie mit der Bedienung (nett fragen).',
+    'Gelbe Karte: Spiel die nächste Runde Schiri und pfeif jeden Prost ab.',
+    'Rote Karte: Erzähl der Gruppe deinen schlechtesten Witz. Alle bewerten.',
+    'Rote Karte: Bestell die nächste Brotzeit für die ganze Runde.',
+    'Rote Karte: Halte eine 30-Sekunden-Lobrede auf die nächste Breze.',
+    'Rote Karte: Lauf bis zur nächsten Brauerei wie ein Torwart nach dem Gegentor.',
+    'Rote Karte: Verteile 3 ehrliche Komplimente an Leute aus der Gruppe.',
+    'Rote Karte: Nächstes Foto: Jubelpose nach dem Siegtreffer, volle Hingabe.',
+  ],
+  en: [
+    'Yellow card: Start a chant. “Sechzig, Sechzig!” will do, but loud.',
+    'Yellow card: A sip of water for every Maß you had today.',
+    'Yellow card: Do 10 squats right at the table.',
+    'Yellow card: Speak only Bavarian for the next 5 minutes.',
+    'Yellow card: Take a selfie with the waiter or waitress (ask nicely).',
+    'Yellow card: Be the referee for the next round and whistle every cheers.',
+    'Red card: Tell the group your worst joke. Everyone rates it.',
+    'Red card: Order the next Brotzeit for the whole table.',
+    'Red card: Give a 30-second tribute speech to the next pretzel.',
+    'Red card: Walk to the next brewery like a keeper after conceding.',
+    'Red card: Give 3 honest compliments to people in the group.',
+    'Red card: Next photo: goal-celebration pose, full commitment.',
+  ],
+}

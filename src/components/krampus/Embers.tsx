@@ -8,7 +8,7 @@ import { useApp } from '../../store/appStore'
 type E = { x: number; y: number; r: number; vx: number; vy: number; life: number; max: number; hue: number; burst: boolean }
 
 export function Embers() {
-  const krampus = useApp((s) => s.krampusActive)
+  const krampus = useApp((s) => s.krampusActive && s.edition === 'christkindl')
   return krampus ? <EmberCanvas /> : null
 }
 

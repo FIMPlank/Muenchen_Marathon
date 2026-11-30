@@ -1,8 +1,10 @@
-import { SEED_STOPS } from '../../data/stops'
+import { SEED_BREWERIES, SEED_STOPS } from '../../data/stops'
+import { useApp } from '../../store/appStore'
 
 /** Race-ticker: checkpoint names scrolling endlessly (duplicated track, translate -50%). */
 export function Marquee({ className = '' }: { className?: string }) {
-  const items = [...SEED_STOPS].sort((a, b) => a.order - b.order)
+  const muc = useApp((s) => s.edition) === 'muenchen'
+  const items = [...(muc ? SEED_BREWERIES : SEED_STOPS)].sort((a, b) => a.order - b.order)
   const track = (
     <div className="flex shrink-0 items-center" aria-hidden>
       {items.map((s) => (

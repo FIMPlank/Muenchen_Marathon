@@ -1,5 +1,6 @@
 import type { Profile } from '../../lib/backend/types'
 import { EVENT, formatBib } from '../../lib/brand'
+import { useApp } from '../../store/appStore'
 
 /**
  * Paper race bib: safety-pin holes, event strip, giant start number, name.
@@ -7,9 +8,10 @@ import { EVENT, formatBib } from '../../lib/brand'
  */
 export function RaceBib({ profile, bib, size = 'lg', className = '' }: { profile: Pick<Profile, 'display_name' | 'emoji' | 'color'>; bib?: number; size?: 'sm' | 'lg'; className?: string }) {
   const lg = size === 'lg'
+  const muc = useApp((s) => s.edition) === 'muenchen'
   return (
     <div
-      className={`relative overflow-hidden surface-paper ${lg ? 'p-5 pt-4' : 'p-3 pt-2.5'} shadow-[0_24px_50px_-24px_rgba(0,0,0,.9)] ${className}`}
+      className={`relative overflow-hidden surface-paper ${lg ? 'p-5 pt-4' : 'p-3 pt-2.5'} shadow-[0_24px_50px_-24px_var(--shadow-deep)] ${className}`}
       style={{ borderRadius: lg ? 22 : 14 }}
     >
       {/* pin holes */}
@@ -28,7 +30,7 @@ export function RaceBib({ profile, bib, size = 'lg', className = '' }: { profile
       ))}
       <div className={`flex items-center justify-between ${lg ? 'px-4' : 'px-2.5'}`}>
         <span className={`font-condensed ${lg ? 'text-[0.68rem]' : 'text-[0.5rem]'} tracking-[0.18em] text-ink-700`}>
-          {EVENT.name} · {EVENT.city} {EVENT.year}
+          {muc ? `München Marathon · ${EVENT.year}` : `${EVENT.name} · ${EVENT.city} ${EVENT.year}`}
         </span>
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: profile.color }} />
       </div>
