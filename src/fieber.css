@@ -1,0 +1,302 @@
+/* =====================================================================
+   FIEBERTRAUM  ·  München edition only  ·  <html data-edition="muenchen">
+   CRT card-roguelike fever dream: near-black purple, liquid lager gold, foam,
+   Weißblau electric sky, hot magenta. Pixel fonts, chunky borders, hard offset shadows.
+   Tokens live in index.css (muenchen block); everything here is scoped to the edition,
+   except the fx-* juice utilities (global names, safe in either edition).
+   ===================================================================== */
+@import '@fontsource/pixelify-sans/latin-400.css';
+@import '@fontsource/pixelify-sans/latin-600.css';
+@import '@fontsource/pixelify-sans/latin-700.css';
+@import '@fontsource/silkscreen/400.css';
+@import '@fontsource/silkscreen/700.css';
+
+:root[data-edition='muenchen'] {
+  --font-pixel: 'Pixelify Sans', 'Silkscreen', ui-monospace, monospace;
+  --font-tiny: 'Silkscreen', 'Pixelify Sans', ui-monospace, monospace;
+  --fx-edge: #6b4590;      /* chunky border colour */
+  --fx-drop: #2a1240;      /* hard offset shadow */
+  --fx-gold: #ffc21a;
+  --fx-foam: #fff6dc;
+  --fx-sky: #4cc3ff;
+  --fx-hot: #ff2e7a;
+}
+:root[data-edition='muenchen'][data-loewen='1'] {
+  --fx-edge: #0e2a4d;
+  --fx-drop: rgba(14, 42, 77, 0.28);
+  --fx-gold: #5aa0e6;
+  --fx-hot: #1a62b8;
+}
+
+/* ---------------- juice utilities (global, prefixed) ---------------- */
+@keyframes fx-shake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-5px, 3px); }
+  25% { transform: translate(6px, -4px); }
+  37% { transform: translate(-6px, -2px); }
+  50% { transform: translate(4px, 5px); }
+  62% { transform: translate(-3px, -5px); }
+  75% { transform: translate(5px, 2px); }
+  87% { transform: translate(-2px, 3px); }
+}
+@keyframes fx-pop { 0% { transform: scale(0.4); opacity: 0; } 55% { transform: scale(1.18); opacity: 1; } 75% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@keyframes fx-wobble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 40% { transform: rotate(3.5deg); } 60% { transform: rotate(-2.5deg); } 80% { transform: rotate(1.5deg); } }
+@keyframes fx-glitch {
+  0%, 100% { transform: none; clip-path: none; text-shadow: 2px 0 var(--fx-hot, #ff2e7a), -2px 0 var(--fx-sky, #4cc3ff); }
+  10% { transform: translate(-3px, 0); clip-path: inset(10% 0 55% 0); }
+  20% { transform: translate(3px, 1px); clip-path: inset(60% 0 8% 0); }
+  30% { transform: translate(-2px, -1px); clip-path: inset(30% 0 40% 0); text-shadow: 4px 0 var(--fx-hot, #ff2e7a), -4px 0 var(--fx-sky, #4cc3ff); }
+  40% { transform: none; clip-path: none; }
+  70% { transform: translate(2px, 0); clip-path: inset(0 0 70% 0); }
+  80% { transform: none; clip-path: none; }
+}
+@keyframes fx-rainbow { to { filter: hue-rotate(360deg); } }
+@keyframes fx-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+@keyframes fx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes fx-toast-pop { 0% { transform: translateY(-18px) scale(0.6); opacity: 0; } 50% { transform: translateY(2px) scale(1.08); opacity: 1; } 100% { transform: none; } }
+.fx-shake { animation: fx-shake 0.42s steps(8, end) both; }
+.fx-shake-hold { animation: fx-shake 0.16s steps(8, end) infinite; }
+.fx-pop { animation: fx-pop 0.4s steps(7, end) both; }
+.fx-wobble { animation: fx-wobble 0.6s steps(8, end) both; transform-origin: 50% 90%; }
+.fx-glitch { animation: fx-glitch 0.7s steps(1, end) both; }
+.fx-blink { animation: fx-blink 1s steps(1, end) infinite; }
+.fx-float { animation: fx-float 2.4s steps(6, end) infinite; }
+.fx-rainbow-hover:hover, .fx-rainbow { animation: fx-rainbow 1.4s steps(12, end) infinite; }
+
+/* ---------------- CRT overlay ---------------- */
+.fx-crt { position: fixed; inset: 0; z-index: 3500; pointer-events: none; overflow: hidden; }
+.fx-crt-lines {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+  animation: fx-crt-flicker 0.18s steps(2, end) infinite;
+}
+.fx-crt-roll {
+  position: absolute; left: 0; right: 0; top: -20%; height: 18%;
+  background: linear-gradient(180deg, transparent, rgba(255, 246, 220, 0.045), transparent);
+  animation: fx-crt-roll 7s linear infinite;
+}
+.fx-crt-vignette {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(4, 0, 10, 0.5) 100%),
+    linear-gradient(90deg, rgba(255, 46, 122, 0.035), transparent 12%, transparent 88%, rgba(76, 195, 255, 0.04));
+}
+@keyframes fx-crt-flicker { 0% { opacity: 0.92; } 50% { opacity: 1; } 100% { opacity: 0.96; } }
+@keyframes fx-crt-roll { from { transform: translateY(0); } to { transform: translateY(800%); } }
+@media (prefers-reduced-motion: reduce) {
+  .fx-crt-lines, .fx-crt-roll { animation: none !important; }
+  .fx-crt-roll { display: none; }
+}
+.fx-liquid { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; image-rendering: pixelated; opacity: 0.5; }
+.fx-burst { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3400; pointer-events: none; }
+
+/* ---------------- base look ---------------- */
+:root[data-edition='muenchen'] body {
+  background-color: #0b0610;
+  background-image:
+    radial-gradient(70% 45% at 100% 0%, rgba(76, 195, 255, 0.1) 0%, transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(255, 46, 122, 0.1) 0%, transparent 70%);
+}
+:root[data-edition='muenchen'] body::after { opacity: 0.05; mix-blend-mode: overlay; }
+:root[data-edition='muenchen'] ::selection { background: var(--fx-gold); color: #1a0a00; }
+:root[data-edition='muenchen'] :focus-visible { outline: 3px solid var(--fx-sky); outline-offset: 2px; border-radius: 4px; }
+:root[data-edition='muenchen'] body { font-size: 16px; }
+
+/* pixel typography: body stays Archivo for readability */
+:root[data-edition='muenchen'] .font-display {
+  font-family: var(--font-pixel);
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  font-synthesis: none;
+}
+:root[data-edition='muenchen'] .font-condensed {
+  font-family: var(--font-pixel);
+  font-stretch: 100%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-synthesis: none;
+}
+:root[data-edition='muenchen'] .numeral {
+  font-family: var(--font-pixel);
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  font-synthesis: none;
+}
+:root[data-edition='muenchen'] .eyebrow {
+  font-family: var(--font-tiny);
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+/* chromatic aberration on headings */
+:root[data-edition='muenchen'] .font-display,
+:root[data-edition='muenchen'] h1,
+:root[data-edition='muenchen'] h2 {
+  text-shadow: 1.5px 0 rgba(255, 46, 122, 0.75), -1.5px 0 rgba(76, 195, 255, 0.75);
+}
+:root[data-edition='muenchen'] .numeral { text-shadow: 1px 0 rgba(255, 46, 122, 0.6), -1px 0 rgba(76, 195, 255, 0.6); }
+/* serif leads: keep the editorial contrast but make it a bit livelier */
+:root[data-edition='muenchen'] .font-serif { letter-spacing: 0; }
+/* square-ish corners everywhere except true circles */
+:root[data-edition='muenchen'] [class*='rounded-']:not([class*='rounded-full']):not([class*='rounded-none']) { border-radius: 6px !important; }
+:root[data-edition='muenchen'] [class*='rounded-t-'] { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+
+/* ---------------- surfaces ---------------- */
+:root[data-edition='muenchen'] .surface,
+:root[data-edition='muenchen'] .card,
+:root[data-edition='muenchen'] .surface-raised {
+  border: 2px solid var(--fx-edge);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--fx-drop);
+}
+:root[data-edition='muenchen'] .surface-paper { border-radius: 6px; border: 2px solid var(--fx-foam); box-shadow: 4px 4px 0 var(--fx-hot); }
+:root[data-edition='muenchen'] .chrome,
+:root[data-edition='muenchen'] .glass,
+:root[data-edition='muenchen'] .glass-strong {
+  background: rgb(var(--chrome-rgb) / 0.94);
+  border: 2px solid var(--fx-edge);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--fx-drop);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-edition='muenchen'] .ring-gold,
+:root[data-edition='muenchen'] .ring-accent { box-shadow: 0 0 0 2px var(--fx-gold), 5px 5px 0 var(--fx-hot); }
+:root[data-edition='muenchen'] .rule, :root[data-edition='muenchen'] .divider {
+  height: 2px; background: repeating-linear-gradient(90deg, var(--fx-edge) 0 6px, transparent 6px 10px);
+}
+
+/* ---------------- buttons / chips / inputs ---------------- */
+:root[data-edition='muenchen'] .btn {
+  border-radius: 6px;
+  border: 3px solid var(--fx-foam);
+  font-family: var(--font-pixel);
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 1.06rem;
+  letter-spacing: 0.05em;
+  box-shadow: 4px 4px 0 var(--fx-drop);
+  transition: transform 80ms steps(2, end), box-shadow 80ms steps(2, end), filter 120ms;
+  text-shadow: none;
+}
+:root[data-edition='muenchen'] .btn:hover { filter: brightness(1.12); }
+:root[data-edition='muenchen'] .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--fx-drop); }
+:root[data-edition='muenchen'] .btn-primary {
+  color: #1a0a00;
+  background: var(--fx-gold);
+  border-color: #fff0b0;
+  box-shadow: 4px 4px 0 var(--fx-hot);
+}
+:root[data-edition='muenchen'] .btn-primary:hover { background: #ffd24a; }
+:root[data-edition='muenchen'] .btn-primary:active { box-shadow: 1px 1px 0 var(--fx-hot); }
+:root[data-edition='muenchen'] .btn-paper { color: #1a0a00; background: var(--fx-foam); border-color: #fff; box-shadow: 4px 4px 0 var(--color-sky-600); }
+:root[data-edition='muenchen'] .btn-paper:hover { background: #fff; }
+:root[data-edition='muenchen'] .btn-pine { color: #021a2b; background: var(--fx-sky); border-color: #c9ecff; box-shadow: 4px 4px 0 var(--color-sky-700); }
+:root[data-edition='muenchen'] .btn-outline { color: var(--color-paper); background: transparent; border-color: var(--fx-edge); }
+:root[data-edition='muenchen'] .btn-outline:hover { border-color: var(--fx-gold); }
+:root[data-edition='muenchen'] .btn-ghost { color: var(--color-paper); background: rgb(var(--paper-rgb) / 0.06); border-color: var(--fx-edge); }
+:root[data-edition='muenchen'] .icon-btn {
+  border-radius: 6px;
+  border: 2px solid var(--fx-edge);
+  background: rgb(var(--paper-rgb) / 0.06);
+  box-shadow: 3px 3px 0 var(--fx-drop);
+  transition: transform 80ms steps(2, end), box-shadow 80ms steps(2, end);
+}
+:root[data-edition='muenchen'] .icon-btn:hover { border-color: var(--fx-gold); }
+:root[data-edition='muenchen'] .icon-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--fx-drop); }
+:root[data-edition='muenchen'] .chip {
+  border-radius: 4px;
+  border: 2px solid var(--fx-edge);
+  font-family: var(--font-pixel);
+  font-stretch: 100%;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  box-shadow: 3px 3px 0 var(--fx-drop);
+  transition: transform 80ms steps(2, end), box-shadow 80ms steps(2, end);
+}
+:root[data-edition='muenchen'] .chip:hover { border-color: var(--fx-gold); }
+:root[data-edition='muenchen'] .chip:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--fx-drop); }
+:root[data-edition='muenchen'] .chip-on {
+  color: #1a0a00 !important;
+  background: var(--fx-gold);
+  border-color: #fff0b0;
+  box-shadow: 3px 3px 0 var(--fx-hot);
+}
+:root[data-edition='muenchen'] .input {
+  border-radius: 6px;
+  border: 2px solid var(--fx-edge);
+  background: #07030c;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55);
+}
+:root[data-edition='muenchen'] .input:focus { border-color: var(--fx-gold); box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55), 3px 3px 0 var(--fx-gold); }
+
+/* ---------------- chrome: header, dock, rail ---------------- */
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button[aria-current='page'] {
+  background: var(--fx-gold);
+  color: #1a0a00;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--fx-hot);
+}
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button[aria-current='page'] * { color: inherit; text-shadow: none; }
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button[aria-current='page'] > span[aria-hidden] { background: #1a0a00; border-radius: 0; }
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button { text-shadow: none; }
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button .font-condensed { font-size: 0.68rem; letter-spacing: 0; }
+:root[data-edition='muenchen'] nav[aria-label='Navigation'] button:not([aria-current='page']) { color: var(--color-muted); }
+:root[data-edition='muenchen'] aside { border-right: 3px solid var(--fx-edge); background: rgb(var(--chrome-rgb) / 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-edition='muenchen'] header .chrome { border-color: var(--fx-gold); box-shadow: 4px 4px 0 var(--fx-hot); }
+
+/* ---------------- toasts: arcade popups ---------------- */
+:root[data-edition='muenchen'] .fx-toast {
+  animation: fx-toast-pop 0.38s steps(8, end) both;
+  border: 3px solid var(--fx-foam);
+  background: #17081f;
+  box-shadow: 5px 5px 0 var(--fx-hot);
+  border-radius: 6px !important;
+}
+:root[data-edition='muenchen'] .fx-toast[role='alert'] { background: var(--fx-hot); border-color: #fff; box-shadow: 5px 5px 0 #000; }
+:root[data-edition='muenchen'] .fx-toast .fx-toast-tag { font-family: var(--font-tiny); font-weight: 700; font-size: 0.62rem; letter-spacing: 0.06em; border-radius: 3px !important; text-shadow: none; }
+:root[data-edition='muenchen'] .fx-toast .fx-toast-text { font-family: var(--font-pixel); font-weight: 600; font-size: 1.02rem; letter-spacing: 0.02em; }
+
+/* ---------------- sheets ---------------- */
+:root[data-edition='muenchen'] .fx-sheet {
+  border: 3px solid var(--fx-gold);
+  background: #120a1a;
+  box-shadow: 6px 6px 0 var(--fx-hot), 0 0 0 100vmax rgba(0, 0, 0, 0);
+}
+:root[data-edition='muenchen'] .fx-sheet-stripe { height: 6px !important; background: repeating-linear-gradient(90deg, var(--fx-gold) 0 12px, var(--fx-foam) 12px 24px, var(--fx-sky) 24px 36px, var(--fx-hot) 36px 48px); }
+:root[data-edition='muenchen'] .fx-sheet-stripe > span { display: none; }
+:root[data-edition='muenchen'] .fx-backdrop { background: rgba(4, 0, 10, 0.82); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ---------------- logo ---------------- */
+:root[data-edition='muenchen'] .fx-logo { text-shadow: 3px 3px 0 var(--fx-hot), -2px 0 0 var(--fx-sky); letter-spacing: 0; line-height: 0.95; }
+:root[data-edition='muenchen'] .fx-logo-rule { background: repeating-linear-gradient(90deg, var(--fx-gold) 0 8px, var(--fx-hot) 8px 16px) !important; height: 8px !important; border-radius: 0 !important; }
+.fx-pixel-mark { image-rendering: pixelated; shape-rendering: crispEdges; }
+
+/* ---------------- map: gold-on-dark duotone ---------------- */
+:root[data-edition='muenchen'] .leaflet-container { background: #0b0610; }
+:root[data-edition='muenchen'] .leaflet-control-attribution { background: rgba(8, 3, 14, 0.85) !important; color: var(--color-faint) !important; border-radius: 0; }
+:root[data-edition='muenchen'] .leaflet-control-attribution a { color: var(--color-paper-dim) !important; }
+:root[data-edition='muenchen'] .map-tiles-premium {
+  filter: url(#fx-duotone);
+}
+:root[data-edition='muenchen'][data-loewen='1'] .map-tiles-premium { filter: none; }
+:root[data-edition='muenchen'] .leaflet-bar a { background: #1b1022; color: var(--color-paper); border: 2px solid var(--fx-edge); border-radius: 0; }
+
+/* no Christmas / Krampus effects in this edition */
+:root[data-edition='muenchen'] .krampus-shake,
+:root[data-edition='muenchen'] .krampus-chain-rattle,
+:root[data-edition='muenchen'] .krampus-eyes { animation: none; }
+:root[data-edition='muenchen'] .krampus-flash { display: none; }
+:root[data-edition='muenchen'] .krampus-intro { background: radial-gradient(70% 60% at 50% 42%, #2a0f3a 0%, #0f0817 60%, #000 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-edition='muenchen'] .fx-toast { animation: none; }
+}

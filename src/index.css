@@ -4,6 +4,7 @@
 @import '@fontsource-variable/archivo/wdth-italic.css';
 @import '@fontsource/instrument-serif/latin-400.css';
 @import '@fontsource/instrument-serif/latin-400-italic.css';
+@import './fieber.css';
 
 /* =====================================================================
    CHRISTKINDL MARATHON · design system v2
@@ -493,95 +494,61 @@
 }
 
 /* =====================================================================
-   MÜNCHEN MARATHON (summer beer tour)  ·  <html data-edition="muenchen">
-   LIGHT theme for sunlight. Token mapping so every existing class inverts sensibly:
-     ink-*   → warm cream/white surfaces (950 = lightest input bg … 500 = darkest line)
-     paper   → deep ink-navy (text AND inverted dark chips/bibs; ink-950 text on them stays light)
-     race-*  → beer-amber action colour (300 darkest text … 700 lightest fill)
-     sky-*   → chestnut-tree green (done / progress / live)
-     gold-*  → darker medal gold (readable on cream)
-   Weißblau appears as hard-coded accents (mark, hero lozenges, focus ring).
+   MÜNCHEN MARATHON · FIEBERTRAUM  ·  <html data-edition="muenchen">
+   Dark CRT-arcade palette. Same token names as the Christkindl edition so every existing class
+   keeps working:  ink-* near-black purple · paper foam-white · race-* hot magenta (action fill, white text)
+   sky-* Weißblau electric · gold-* liquid lager. Buttons are re-skinned gold in fieber.css.
    ===================================================================== */
 :root[data-edition='muenchen'] {
-  color-scheme: light;
-  --paper-rgb: 27 34 48;
-  --chrome-rgb: 255 252 244;
-  --glass-rgb: 255 252 244;
-  --shadow-deep: rgba(74, 52, 12, 0.28);
-  --paper-hover: #2d374c;
-  --color-ink-950: #fffdf7;
-  --color-ink-900: #f8f2e4;
-  --color-ink-850: #ffffff;
-  --color-ink-800: #fcf7ea;
-  --color-ink-700: #efe5cd;
-  --color-ink-600: #e1d4b3;
-  --color-ink-500: #cbbb92;
-  --color-paper: #1b2230;
-  --color-paper-dim: #3a4457;
-  --color-muted: #566074;
-  --color-faint: #5d677b;
-  --color-race-300: #7a4203;
-  --color-race-400: #8f4d06;
-  --color-race-500: #a15805;
-  --color-race-600: #a85f06;
-  --color-race-700: #f0b03a;
-  --color-sky-200: #d3ebcf;
-  --color-sky-300: #8ccb85;
-  --color-sky-400: #2c7a39;
-  --color-sky-500: #256a31;
-  --color-sky-600: #1d5727;
-  --color-sky-700: #164320;
-  --color-gold-200: #fff0c2;
-  --color-gold-300: #f2c34e;
-  --color-gold-400: #8f6100;
-  --color-gold-500: #7a5200;
-  --color-gold-600: #6f4b00;
-  --color-gold-700: #523800;
-  --color-pine-300: #8ccb85;
-  --color-pine-400: #2c7a39;
-  --color-pine-500: #256a31;
-  --color-pine-600: #1d5727;
-  --color-pine-700: #164320;
-  --color-berry-300: #7a4203;
-  --color-berry-400: #8f4d06;
-  --color-berry-500: #a15805;
-  --color-berry-600: #a85f06;
-  --color-berry-700: #f0b03a;
-  --line: rgba(27, 34, 48, 0.12);
-  --line-strong: rgba(27, 34, 48, 0.22);
-  --rauten: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M14 0 28 8 14 16 0 8Z' fill='%232d7fd3' fill-opacity='.09'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --paper-rgb: 255 246 220;
+  --chrome-rgb: 19 10 26;
+  --glass-rgb: 27 15 36;
+  --shadow-deep: rgba(0, 0, 0, 0.9);
+  --paper-hover: #ffffff;
+  --color-ink-950: #07030c;
+  --color-ink-900: #0e0716;
+  --color-ink-850: #170d21;
+  --color-ink-800: #21122e;
+  --color-ink-700: #311b42;
+  --color-ink-600: #47295e;
+  --color-ink-500: #63408a;
+  --color-paper: #fff6dc;
+  --color-paper-dim: #e8d9b0;
+  --color-muted: #bfaad3;
+  --color-faint: #9a85b2;
+  --color-race-300: #ff9cbd;
+  --color-race-400: #ff6b9d;
+  --color-race-500: #e8185f;
+  --color-race-600: #d6205f;
+  --color-race-700: #7d0a33;
+  --color-sky-200: #d4f0ff;
+  --color-sky-300: #9adcff;
+  --color-sky-400: #4cc3ff;
+  --color-sky-500: #1fa3ff;
+  --color-sky-600: #1479d6;
+  --color-sky-700: #0e4f94;
+  --color-gold-100: #fff7d6;
+  --color-gold-200: #ffeaa3;
+  --color-gold-300: #ffd95c;
+  --color-gold-400: #ffc21a;
+  --color-gold-500: #e8a600;
+  --color-gold-600: #b57f00;
+  --color-gold-700: #6b4a00;
+  --color-pine-300: #9adcff;
+  --color-pine-400: #4cc3ff;
+  --color-pine-500: #1fa3ff;
+  --color-pine-600: #1479d6;
+  --color-pine-700: #0e4f94;
+  --color-berry-300: #ff9cbd;
+  --color-berry-400: #ff6b9d;
+  --color-berry-500: #e8185f;
+  --color-berry-600: #d6205f;
+  --color-berry-700: #7d0a33;
+  --line: rgba(255, 246, 220, 0.14);
+  --line-strong: rgba(255, 246, 220, 0.3);
+  --rauten: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M14 0 28 8 14 16 0 8Z' fill='%234cc3ff' fill-opacity='.08'/%3E%3C/svg%3E");
 }
-:root[data-edition='muenchen'] body {
-  background-color: #f8f2e4;
-  background-image:
-    radial-gradient(75% 50% at 100% 0%, rgba(255, 205, 80, 0.38) 0%, transparent 70%),
-    radial-gradient(70% 45% at 0% 100%, rgba(70, 150, 225, 0.2) 0%, transparent 70%);
-}
-:root[data-edition='muenchen'] body::after { opacity: 0.025; mix-blend-mode: multiply; }
-:root[data-edition='muenchen'] ::selection { background: rgba(240, 176, 58, 0.55); color: #1b2230; }
-:root[data-edition='muenchen'] :focus-visible { outline-color: #2d7fd3; }
-/* amber action buttons carry DARK text (white on amber fails AA) */
-:root[data-edition='muenchen'] .btn-primary {
-  color: #1b2230;
-  background: #f5a623;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 12px 26px -14px rgba(176, 104, 0, 0.7);
-}
-:root[data-edition='muenchen'] .btn-primary:hover { background: #ffb938; }
-:root[data-edition='muenchen'] .btn-pine { color: #fff; background: var(--color-sky-400); }
-:root[data-edition='muenchen'] .surface-raised,
-:root[data-edition='muenchen'] .card { box-shadow: 0 1px 0 #fff inset, 0 16px 34px -24px var(--shadow-deep); }
-:root[data-edition='muenchen'] .input:focus { box-shadow: 0 0 0 4px rgba(45, 127, 211, 0.18); border-color: #2d7fd3; }
-:root[data-edition='muenchen'] .ring-gold,
-:root[data-edition='muenchen'] .ring-accent { box-shadow: 0 0 0 1.5px var(--color-race-500), 0 16px 32px -22px rgba(176, 104, 0, 0.6); }
-:root[data-edition='muenchen'] .leaflet-container { background: #e9e5db; }
-:root[data-edition='muenchen'] .leaflet-control-attribution { background: rgba(255, 252, 244, 0.8) !important; color: var(--color-muted) !important; }
-:root[data-edition='muenchen'] .leaflet-control-attribution a { color: var(--color-paper-dim) !important; }
-:root[data-edition='muenchen'] .map-tiles-premium { filter: saturate(0.95) contrast(1.02); }
-/* no Christmas / Krampus effects in this edition */
-:root[data-edition='muenchen'] .krampus-shake,
-:root[data-edition='muenchen'] .krampus-chain-rattle,
-:root[data-edition='muenchen'] .krampus-eyes { animation: none; }
-:root[data-edition='muenchen'] .krampus-flash { display: none; }
 
 /* =====================================================================
    LÖWEN-MODUS (München edition)  ·  <html data-edition="muenchen" data-loewen="1">

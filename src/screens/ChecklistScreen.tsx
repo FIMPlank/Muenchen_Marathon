@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Cookie, MapPin, Plus, Trophy, X } from 'lucide-react'
 import { useT } from '../i18n'
 import { config } from '../config'
-import { useApp, entriesFor, stopStatuses } from '../store/appStore'
+import { useApp, entriesFor, scoreFor, stopStatuses } from '../store/appStore'
 import { distanceM } from '../lib/geo'
 import { courseKm, formatKm } from '../lib/brand'
 import { ProgressBar } from '../components/ProgressBar'
@@ -11,6 +11,10 @@ import { WeissbierJoker } from '../components/checklist/WeissbierJoker'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { Stat } from '../components/ui/Stat'
 import { CoursePoster } from '../components/brand/CoursePoster'
+import { BreweryCard } from '../components/cards/BreweryCard'
+import { ScoreHud } from '../components/cards/ScoreHud'
+import { BrotzeitSlots, FoodPickup } from '../components/cards/BrotzeitInventory'
+import { comboOf } from '../components/cards/palette'
 import type { ChecklistEntry, Stop } from '../lib/backend/types'
 
 /** ETAPPEN: personal race passport — stats, split sheet, fuel (treats). */
@@ -53,6 +57,10 @@ export function ChecklistScreen() {
     }
     return m
   }, [mine])
+
+  const points = useMemo(() => (me ? scoreFor(checklist, me.id, config.treatGoal).points : 0), [checklist, me])
+  const doneCount = sorted.filter((s) => statuses[s.id] === 'done').length
+  const combo = comboOf(sorted, (id) => statuses[id] === 'done')
 
   const total = useMemo(() => courseKm(sorted), [sorted])
   const covered = useMemo(() => {
@@ -108,6 +116,12 @@ export function ChecklistScreen() {
       <div className="xl:sticky xl:top-0 xl:col-span-5 xl:self-start xl:pt-2">
         <SectionHeader as="h1" index="02" kicker={t('stageKicker')} title={t('stageTitle')} lead={t('stageLead')} className="stagger" />
 
+        {muc && (
+          <div className="stagger mt-6" style={{ ['--i' as string]: 1 }}>
+            <ScoreHud points={points} done={doneCount} total={sorted.length} combo={combo} />
+          </div>
+        )}
+
         <div className="lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:items-center lg:gap-10 xl:block">
         <div>
         <div className="stagger mt-8 grid grid-cols-3 border-y border-paper/[0.09] lg:mt-0 xl:mt-8" style={{ ['--i' as string]: 1 }}>
@@ -148,7 +162,32 @@ export function ChecklistScreen() {
             </div>
             <p className="hidden max-w-[14rem] text-right font-serif text-[1.05rem] leading-tight text-muted sm:block">{t('stageSplitsLead')}</p>
           </div>
-          <ol className="surface-raised divide-y divide-paper/[0.07] overflow-hidden">
+          {muc ? (
+            <>
+              <p className="mb-3 font-condensed text-[0.7rem] tracking-[0.18em] text-muted sm:hidden">{t('fieberHand')}</p>
+              <div className="fb-hand" data-testid="fieber-hand">
+                {sorted.map((s, i) => (
+                  <BreweryCard
+                    key={s.id}
+                    stop={s}
+                    total={sorted.length}
+                    status={statuses[s.id]}
+                    has={drinkStops.has(s.id)}
+                    toggleTestId={`checklist-mass-${s.id}`}
+                    fan={((i % 3) - 1) * 1.2}
+                    onOpen={() => {
+                      selectStop(s.id)
+                      setTab('map')
+                    }}
+                    onToggle={() => toggleMass(s.id)}
+                  >
+                    <WeissbierJoker stopId={s.id} compact />
+                  </BreweryCard>
+                ))}
+              </div>
+            </>
+          ) : (
+            <ol className="surface-raised divide-y divide-paper/[0.07] overflow-hidden">
             {sorted.map((s, i) => (
               <SplitRow
                 key={s.id}
@@ -171,7 +210,8 @@ export function ChecklistScreen() {
                 }}
               />
             ))}
-          </ol>
+            </ol>
+          )}
         </div>
 
         {/* fuel / treats */}
@@ -193,14 +233,20 @@ export function ChecklistScreen() {
           <div className="surface-raised space-y-5 p-5 sm:p-6">
             <ProgressBar value={treatCount} max={goal} colour="race" label={muc ? t('muenchenRuleBrotzeitProgress', { n: treats.length, goal }) : t('treatsProgress', { n: treats.length, goal })} testId="treats-progress" />
 
+            {muc && <BrotzeitSlots items={treats} goal={goal} label={foodName} />}
+
             <div className="-mx-5 fade-x sm:-mx-6">
               <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-1 sm:flex-wrap sm:px-6">
-                {presets.map((p) => (
-                  <button key={p} className="chip shrink-0" onClick={() => submitTreat(p)}>
-                    <Plus size={15} className="text-race-400" strokeWidth={2.6} />
-                    {p}
-                  </button>
-                ))}
+                {presets.map((p) =>
+                  muc ? (
+                    <FoodPickup key={p} label={p} onPick={() => submitTreat(p)} />
+                  ) : (
+                    <button key={p} className="chip shrink-0" onClick={() => submitTreat(p)}>
+                      <Plus size={15} className="text-race-400" strokeWidth={2.6} />
+                      {p}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 

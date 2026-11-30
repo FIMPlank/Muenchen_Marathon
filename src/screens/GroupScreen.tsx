@@ -10,6 +10,8 @@ import { Avatar } from '../components/Avatar'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { Podium, type Ranked } from '../components/group/Podium'
 import { bibNumbers, formatBib } from '../lib/brand'
+import { ArcadeBoard, PixelTrophies } from '../components/group/ArcadeBoard'
+import { MiniCard } from '../components/cards/BreweryCard'
 
 /** WERTUNG: official results sheet — podium, results table, checkpoint matrix. */
 export function GroupScreen() {
@@ -107,13 +109,15 @@ export function GroupScreen() {
         {/* podium */}
         <div className="xl:col-span-5">
           <div className="eyebrow mb-10">Podium</div>
-          {ranked.length > 0 && <Podium ranked={ranked} bibs={bibs} meId={me?.id} />}
+          {ranked.length > 0 && (muc ? <PixelTrophies ranked={ranked} meId={me?.id} /> : <Podium ranked={ranked} bibs={bibs} meId={me?.id} />)}
           <p className="mt-5 border-t border-paper/[0.09] pt-4 font-serif text-[1.02rem] leading-snug text-muted">{muc ? t('muenchenRulePointsExplain') : t('pointsExplain')}</p>
         </div>
 
         {/* results table */}
         <div className="stagger xl:col-span-7" style={{ ['--i' as string]: 3 }}>
           <div className="eyebrow mb-4">{t('leaderboard')}</div>
+          {muc && <ArcadeBoard ranked={ranked} meId={me?.id} krampusId={kid} />}
+          {!muc && (
           <div className="surface-raised overflow-hidden" data-testid="leaderboard">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -174,6 +178,7 @@ export function GroupScreen() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 
@@ -182,7 +187,7 @@ export function GroupScreen() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
             <div className="eyebrow">{t('groupGrid')}</div>
-            <h2 className="mt-2 font-display text-[1.9rem]">{t('standingsMatrix')}</h2>
+            <h2 className="mt-2 font-display text-[1.9rem]">{muc ? t('fieberCollection') : t('standingsMatrix')}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-condensed text-[0.7rem] tracking-[0.14em] text-muted">
             <span className="flex items-center gap-2">
@@ -270,7 +275,17 @@ export function GroupScreen() {
                           const ci = g?.checkin.has(s.id)
                           return (
                             <td key={s.id} className={`border-t border-paper/[0.07] px-1 py-2.5 ${isMe ? 'bg-race-500/[0.05]' : ''}`}>
-                              {glueh ? (
+                              {muc ? (
+                                glueh ? (
+                                  <span aria-label={t('gluehweinDone')}><MiniCard stop={s} total={sortedStops.length} state="ok" /><span className="sr-only">🍺</span></span>
+                                ) : wbN > 0 ? (
+                                  <span aria-label={t('muenchenRuleWeissbierDone')}><MiniCard stop={s} total={sortedStops.length} state={wbN >= 2 ? 'joker' : 'ci'} /><span className="sr-only">🍺</span></span>
+                                ) : ci ? (
+                                  <span aria-label={t('checkedIn')}><MiniCard stop={s} total={sortedStops.length} state="ci" /></span>
+                                ) : (
+                                  <span aria-label="–"><MiniCard stop={s} total={sortedStops.length} state="no" /></span>
+                                )
+                              ) : glueh ? (
                                 <span className="mx-auto flex h-10 w-10 animate-pop items-center justify-center rounded-xl bg-sky-400 text-ink-950" aria-label={t('gluehweinDone')}>
                                   {muc ? <Beer size={18} strokeWidth={2.4} /> : <Wine size={18} strokeWidth={2.4} />}
                                   <span className="sr-only">{muc ? '🍺' : '🍷'}</span>

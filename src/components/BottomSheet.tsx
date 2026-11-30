@@ -40,16 +40,16 @@ export function BottomSheet({
   if (!open) return null
   return createPortal(
     <div className={`fixed inset-0 z-[1500] flex justify-center ${wide ? 'items-center p-6' : 'items-end'}`} role="dialog" aria-modal="true" data-testid={testId}>
-      <div className="absolute inset-0 animate-fade-in bg-ink-950/75 backdrop-blur-[4px]" onClick={onClose} />
+      <div className="fx-backdrop absolute inset-0 animate-fade-in bg-ink-950/75 backdrop-blur-[4px]" onClick={onClose} />
       <div
         ref={panel}
-        className={`relative flex w-full flex-col border border-paper/[0.1] bg-ink-900 shadow-[0_40px_90px_-30px_rgba(0,0,0,.95)] ${
+        className={`fx-sheet relative flex w-full flex-col border border-paper/[0.1] bg-ink-900 shadow-[0_40px_90px_-30px_rgba(0,0,0,.95)] ${
           wide ? `max-w-lg animate-dialog-in rounded-[1.75rem] ${tall ? 'h-[min(86dvh,880px)]' : 'max-h-[86dvh]'}` : `animate-sheet-in rounded-t-[1.75rem] !border-b-0 ${tall ? 'h-[92dvh]' : 'max-h-[90dvh]'}`
         }`}
         style={{ paddingBottom: wide ? 18 : 'calc(var(--safe-bottom) + 14px)' }}
       >
         {/* race-stripe along the top edge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[3px] overflow-hidden rounded-t-[1.75rem]" aria-hidden>
+        <div className="fx-sheet-stripe pointer-events-none absolute inset-x-0 top-0 flex h-[3px] overflow-hidden rounded-t-[1.75rem]" aria-hidden>
           <span className="w-2/3 bg-sky-500" />
           <span className="flex-1 bg-race-500" />
         </div>

@@ -1,0 +1,274 @@
+/* =====================================================================
+   LÖWEN-MODUS "ULTRAS"  ·  <html data-edition="muenchen" data-loewen="1">
+   Terrace chaos in Sechzger-Blau & white on top of the Fiebertraum base.
+   Own pixel art only: no club crests, no trademarks. Red is reserved for "Der Rote".
+   Loaded from components/ultras/UltrasLayer.tsx.
+   ===================================================================== */
+html:root[data-edition='muenchen'][data-loewen='1'] {
+  color-scheme: dark;
+  --lw-blue: #5aa0e6;
+  --lw-blue-hi: #9cc9f6;
+  --lw-blue-deep: #1d5fb0;
+  --lw-night: #040c1e;
+  --lw-white: #f4f9ff;
+  --lw-amber: #ffb938;
+  --lw-red: #ff3b30;
+  --lw-pixel: 'Silkscreen', 'Pixelify Sans', ui-monospace, monospace;
+  --lw-pixel2: 'Pixelify Sans', 'Silkscreen', ui-monospace, monospace;
+
+  --paper-rgb: 238 246 255;
+  --chrome-rgb: 4 12 30;
+  --glass-rgb: 9 26 56;
+  --shadow-deep: rgba(0, 8, 28, 0.92);
+  --paper-hover: #cfe4fb;
+  --color-ink-950: #040c1e;
+  --color-ink-900: #071531;
+  --color-ink-850: #0a1c3e;
+  --color-ink-800: #0e2549;
+  --color-ink-700: #163260;
+  --color-ink-600: #1f4079;
+  --color-ink-500: #2f5a9a;
+  --color-night-950: #040c1e;
+  --color-night-900: #071531;
+  --color-night-850: #0a1c3e;
+  --color-night-800: #0e2549;
+  --color-night-700: #163260;
+  --color-night-600: #1f4079;
+  --color-night-500: #2f5a9a;
+  --color-paper: #f2f8ff;
+  --color-paper-dim: #c9def6;
+  --color-muted: #94b4da;
+  --color-faint: #82a4cf;
+  /* action accent = Sechzger-Blau (the old "race" red) */
+  --color-race-300: #d4e9ff;
+  --color-race-400: #a8d1fa;
+  --color-race-500: #5aa0e6;
+  --color-race-600: #3d86d6;
+  --color-race-700: #1d5fb0;
+  --color-berry-300: #d4e9ff;
+  --color-berry-400: #a8d1fa;
+  --color-berry-500: #5aa0e6;
+  --color-berry-600: #3d86d6;
+  --color-berry-700: #1d5fb0;
+  --color-sky-200: #e4f1ff;
+  --color-sky-300: #b9dcff;
+  --color-sky-400: #7fb9f2;
+  --color-sky-500: #5aa0e6;
+  --color-sky-600: #3d86d6;
+  --color-sky-700: #1d5fb0;
+  --color-pine-300: #b9dcff;
+  --color-pine-400: #7fb9f2;
+  --color-pine-500: #5aa0e6;
+  --color-pine-600: #3d86d6;
+  --color-pine-700: #1d5fb0;
+  --color-gold-100: #ffffff;
+  --color-gold-200: #f4f9ff;
+  --color-gold-300: #d4e9ff;
+  --color-gold-400: #9cc9f6;
+  --color-gold-500: #5aa0e6;
+  --color-gold-600: #3d86d6;
+  --color-gold-700: #1d5fb0;
+  --line: rgba(156, 201, 246, 0.2);
+  --line-strong: rgba(156, 201, 246, 0.4);
+  /* the ticker board sits under the header: push the content down */
+  --lw-ticker-h: 22px;
+  --chrome-top: calc(var(--safe-top) + 74px + var(--lw-ticker-h) + 8px);
+}
+@media (min-width: 768px) {
+  html:root[data-edition='muenchen'][data-loewen='1'] {
+    --chrome-top: calc(var(--safe-top) + var(--lw-ticker-h) + 24px);
+  }
+}
+html:root[data-edition='muenchen'][data-loewen='1'] body { background-color: var(--lw-night); }
+html:root[data-edition='muenchen'][data-loewen='1'] ::selection { background: rgba(90, 160, 230, 0.55); color: #fff; }
+html:root[data-edition='muenchen'][data-loewen='1'] :focus-visible { outline-color: #9cc9f6; }
+html:root[data-edition='muenchen'][data-loewen='1'] .btn-primary { color: #04132b; background: #5aa0e6; }
+html:root[data-edition='muenchen'][data-loewen='1'] .btn-primary:hover { background: #8cc0f5; }
+
+.lw-pixel { font-family: var(--lw-pixel, 'Silkscreen', monospace); font-weight: 400; }
+.lw-pixel2 { font-family: var(--lw-pixel2, 'Pixelify Sans', monospace); }
+
+/* ---------- scarf stripes ---------- */
+.lw-scarf-h {
+  background-image: repeating-linear-gradient(90deg, #5aa0e6 0 16px, #f4f9ff 16px 32px);
+  box-shadow: 0 0 14px rgba(120, 190, 255, 0.55);
+}
+.lw-scarf-diag {
+  background-image: repeating-linear-gradient(-45deg, #5aa0e6 0 18px, #f4f9ff 18px 36px);
+}
+/* the edge stripes App.tsx already renders */
+html:root[data-edition='muenchen'][data-loewen='1'] .loewen-scarf,
+html:root[data-edition='muenchen'][data-loewen='1'] .chain-strip {
+  background-image: repeating-linear-gradient(-45deg, #5aa0e6 0 8px, #f4f9ff 8px 16px);
+  border-block: 0;
+  filter: none;
+  box-shadow: 0 0 16px rgba(120, 190, 255, 0.5);
+}
+/* diagonal scarf bands in the corners of the page + pixel terrace texture + floodlight glow */
+.lw-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.lw-bg-glow {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(60% 38% at 10% -4%, rgba(150, 205, 255, 0.34), transparent 70%),
+    radial-gradient(60% 38% at 90% -4%, rgba(150, 205, 255, 0.3), transparent 70%),
+    radial-gradient(90% 40% at 50% 112%, rgba(90, 160, 230, 0.34), transparent 72%);
+  animation: lw-glow 5s ease-in-out infinite alternate;
+}
+.lw-bg-bands {
+  position: absolute; inset: -20%;
+  background: repeating-linear-gradient(-32deg, rgba(90, 160, 230, 0.075) 0 70px, rgba(244, 249, 255, 0.045) 70px 140px);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 38%, transparent 62%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 38%, transparent 62%, #000 100%);
+}
+.lw-bg-terrace {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(4, 12, 30, 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(4, 12, 30, 0.55) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+}
+.lw-bg-scarf-corner {
+  position: absolute; width: 190px; height: 38px; opacity: 0.22;
+  top: 26px; left: -48px; transform: rotate(-38deg);
+}
+.lw-bg-scarf-corner.r { left: auto; right: -48px; transform: rotate(38deg); }
+@keyframes lw-glow { from { opacity: 0.75; } to { opacity: 1; } }
+
+/* ---------- pyro (canvas) ---------- */
+.lw-pyro { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.lw-haze {
+  position: fixed; inset-inline: 0; bottom: 0; height: 28vh; z-index: 900; pointer-events: none;
+  background: linear-gradient(0deg, rgba(120, 190, 255, 0.2), transparent);
+}
+
+/* ---------- crowd + flags ---------- */
+.lw-crowd { position: fixed; inset-inline: 0; bottom: calc(var(--chrome-bottom, 40px) - 24px); height: 56px; z-index: 6; pointer-events: none; overflow: hidden; }
+.lw-fan { position: absolute; bottom: -2px; transform-origin: 50% 100%; animation: lw-bob 0.7s steps(2, jump-none) infinite; animation-delay: var(--d, 0s); }
+.lw-fan.back { opacity: 0.55; bottom: 10px; }
+.lw-crowd[data-jump='1'] .lw-fan { animation: lw-jump 0.34s steps(4, jump-none) infinite; animation-delay: var(--d, 0s); }
+@keyframes lw-bob { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
+@keyframes lw-jump { 0% { transform: translateY(0); } 50% { transform: translateY(-16px); } 100% { transform: translateY(0); } }
+.lw-flag { position: fixed; bottom: calc(var(--chrome-bottom, 40px) - 22px); z-index: 5; width: 3px; height: 74px; background: #cfe4fb; pointer-events: none; }
+.lw-flag > i {
+  position: absolute; top: 0; left: 3px; width: 54px; height: 32px; display: grid; place-items: center;
+  background-image: repeating-linear-gradient(90deg, #5aa0e6 0 9px, #f4f9ff 9px 18px);
+  font-style: normal; font-family: var(--lw-pixel, monospace); font-size: 12px; color: #04132b; text-shadow: 0 0 0 #fff;
+  transform-origin: 0 50%; animation: lw-wave 1.1s steps(4, jump-none) infinite alternate; animation-delay: var(--d, 0s);
+  box-shadow: 0 0 12px rgba(150, 205, 255, 0.4);
+}
+@keyframes lw-wave {
+  0% { transform: skewY(-8deg) scaleX(1); } 50% { transform: skewY(6deg) scaleX(0.9); } 100% { transform: skewY(-3deg) scaleX(0.96); }
+}
+
+/* ---------- choreo banner ---------- */
+.lw-choreo { position: fixed; inset-inline: 0; bottom: calc(var(--chrome-bottom, 90px) + 30px); z-index: 7; pointer-events: none; overflow: hidden; height: 44px; }
+.lw-choreo > div {
+  position: absolute; top: 0; left: 0; white-space: nowrap; padding: 6px 22px 4px;
+  font-family: var(--lw-pixel, monospace); font-size: clamp(1.15rem, 4.4vw, 2rem); line-height: 1.1; letter-spacing: 0.05em;
+  color: #04132b; border-block: 4px solid #5aa0e6;
+  background-image: repeating-linear-gradient(90deg, #f4f9ff 0 12px, #cfe4fb 12px 24px);
+  box-shadow: 0 0 22px rgba(150, 205, 255, 0.6);
+  opacity: 0.82;
+  animation: lw-choreo 6.5s linear forwards;
+}
+@keyframes lw-choreo { from { transform: translateX(-102%); } to { transform: translateX(100vw); } }
+.lw-choreo > div { left: 0; }
+
+/* ---------- LED chant ticker ---------- */
+.lw-ticker {
+  position: fixed; z-index: 1000; pointer-events: none;
+  top: calc(var(--safe-top) + 74px); left: 12px; right: 12px; height: var(--lw-ticker-h);
+  display: flex; align-items: stretch; overflow: hidden;
+  background: #02060f; border: 2px solid #1d4278; border-radius: 3px;
+  box-shadow: 0 0 0 1px #040c1e, 0 0 16px rgba(90, 160, 230, 0.4), inset 0 0 10px rgba(0, 0, 0, 0.8);
+}
+@media (min-width: 768px) {
+  .lw-ticker { top: calc(var(--safe-top) + 14px); left: calc(var(--rail-w, 0px) + 16px); right: 16px; }
+}
+.lw-ticker-lion { flex: none; display: grid; place-items: center; padding: 0 5px; background: #0a1c3e; border-right: 2px solid #1d4278; }
+.lw-ticker-track { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.lw-ticker-run { display: inline-flex; white-space: nowrap; height: 100%; align-items: center; animation: lw-marquee var(--lw-dur, 60s) linear infinite; will-change: transform; }
+.lw-ticker-run span { font-family: var(--lw-pixel, monospace); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; padding-inline: 0.9em; text-shadow: 0 0 6px currentColor; }
+.lw-ticker-run span:nth-child(3n + 1) { color: #ffb938; }
+.lw-ticker-run span:nth-child(3n + 2) { color: #9cc9f6; }
+.lw-ticker-run span:nth-child(3n) { color: #ffffff; }
+.lw-ticker-static { font-family: var(--lw-pixel, monospace); font-size: 12px; letter-spacing: 0.12em; padding: 0 10px; align-self: center; color: #ffb938; text-shadow: 0 0 6px currentColor; white-space: nowrap; }
+/* LED dot-matrix mask */
+.lw-ticker-track::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle at 50% 50%, transparent 0 55%, rgba(2, 6, 15, 0.7) 85%);
+  background-size: 3px 3px;
+}
+@keyframes lw-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ---------- pixel lion ---------- */
+.lw-lion-roar { animation: lw-shake 0.09s steps(2, jump-none) infinite; filter: drop-shadow(0 0 6px rgba(120, 190, 255, 0.9)); }
+.lw-lion-idle { animation: lw-idle 2.6s steps(2, jump-none) infinite; }
+@keyframes lw-shake { 0% { transform: translate(-1px, 1px) rotate(-3deg); } 100% { transform: translate(1px, -1px) rotate(3deg); } }
+@keyframes lw-idle { 0% { transform: translateY(0); } 100% { transform: translateY(-1px); } }
+
+/* ---------- goal celebration ---------- */
+.lw-goal { position: fixed; inset: 0; z-index: 3000; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+.lw-goal-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #ffffff, #9cc9f6 55%, rgba(90, 160, 230, 0.3)); animation: lw-flash 0.9s ease-out forwards; }
+.lw-goal-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.5) 0 8deg, transparent 8deg 24deg); animation: lw-rays 2s linear forwards; mask-image: radial-gradient(circle, #000, transparent 65%); -webkit-mask-image: radial-gradient(circle, #000, transparent 65%); }
+.lw-goal-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: lw-goal-in 2.4s steps(14, jump-none) forwards; }
+.lw-goal-text {
+  font-family: var(--lw-pixel, monospace); font-size: clamp(3rem, 15vw, 9rem); line-height: 1; letter-spacing: 0.04em; color: #fff;
+  text-shadow: 0 5px 0 #1d5fb0, 0 10px 0 #0a2a5c, 0 0 38px rgba(120, 190, 255, 0.95);
+  animation: lw-shake 0.1s steps(2, jump-none) infinite;
+}
+.lw-goal-sub { font-family: var(--lw-pixel, monospace); font-size: clamp(0.9rem, 3.4vw, 1.5rem); color: #04132b; background: #fff; padding: 3px 10px; letter-spacing: 0.14em; }
+@keyframes lw-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes lw-rays { from { transform: rotate(0deg); opacity: 0.8; } to { transform: rotate(40deg); opacity: 0; } }
+@keyframes lw-goal-in { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(1.18); opacity: 1; } 22% { transform: scale(1); } 82% { opacity: 1; } 100% { transform: scale(1.05); opacity: 0; } }
+
+/* ---------- intro ---------- */
+.lw-intro { position: fixed; inset: 0; z-index: 2500; overflow: hidden; background: #02060f; cursor: pointer; display: grid; place-items: center; text-align: center; animation: fade-in 200ms ease-out; }
+.lw-intro-sky { position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 100%, rgba(40, 90, 170, 0.5), transparent 70%); }
+.lw-lamp { position: absolute; top: 4%; width: 22%; display: flex; justify-content: center; }
+.lw-lamp-panel {
+  width: 46px; height: 26px; background: #0a1c3e; border: 2px solid #2f5a9a;
+  background-image: radial-gradient(circle, #1f4079 0 40%, transparent 45%); background-size: 11px 11px;
+  animation: lw-lamp-on 0.5s steps(3, jump-none) forwards; animation-delay: var(--on, 0s);
+}
+.lw-lamp-beam {
+  position: absolute; top: 28px; width: 190%; height: 108vh; left: -45%;
+  background: linear-gradient(180deg, rgba(210, 235, 255, 0.55), rgba(120, 190, 255, 0.14) 60%, transparent);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  opacity: 0; animation: lw-beam-on 0.55s steps(4, jump-none) forwards; animation-delay: var(--on, 0s);
+}
+@keyframes lw-lamp-on { from { background-color: #0a1c3e; box-shadow: none; } to { background-color: #fff; box-shadow: 0 0 22px 6px rgba(190, 225, 255, 0.95); border-color: #fff; background-image: radial-gradient(circle, #fff 0 45%, transparent 50%); } }
+@keyframes lw-beam-on { 0% { opacity: 0; } 30% { opacity: 1; } 55% { opacity: 0.3; } 100% { opacity: 0.85; } }
+.lw-smoke { position: absolute; bottom: -80px; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(32px); opacity: 0; animation: lw-smoke-rise 6s ease-out forwards; animation-delay: var(--on, 0s); }
+@keyframes lw-smoke-rise { 0% { opacity: 0; transform: translateY(30%) scale(0.7); } 25% { opacity: 0.55; } 100% { opacity: 0.3; transform: translateY(-30%) scale(1.3); } }
+.lw-drum { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, 0.6), transparent 60%); opacity: 0; pointer-events: none; }
+.lw-drum[data-hit='1'] { animation: lw-hit 0.28s ease-out; }
+@keyframes lw-hit { from { opacity: 0.85; } to { opacity: 0; } }
+.lw-intro-title { position: relative; font-family: var(--lw-pixel, monospace); color: #fff; line-height: 1.02; letter-spacing: 0.04em; text-wrap: balance; text-shadow: 0 4px 0 #1d5fb0, 0 8px 0 #0a2a5c, 0 0 40px rgba(120, 190, 255, 0.9); animation: lw-slam 0.4s steps(5, jump-none) both; }
+.lw-intro-title.anpfiff { font-size: clamp(2.6rem, 15vw, 9rem); }
+.lw-intro-title.los { font-size: clamp(2.3rem, 11.5vw, 7rem); }
+@keyframes lw-slam { from { transform: scale(2.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.lw-intro-kicker { font-family: var(--lw-pixel, monospace); font-size: 0.85rem; letter-spacing: 0.22em; color: #04132b; background: #fff; display: inline-block; padding: 3px 10px; margin-bottom: 14px; }
+.lw-intro-lead { font-family: var(--lw-pixel2, monospace); color: #d4e9ff; font-size: 1.15rem; max-width: 24rem; margin: 18px auto 0; }
+.lw-intro-skip { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 22px); left: 0; right: 0; font-family: var(--lw-pixel, monospace); font-size: 0.7rem; letter-spacing: 0.22em; color: #94b4da; }
+
+/* ---------- Der Rote: clown-red mockery ---------- */
+.loewen-rote { box-shadow: 0 0 0 1px #5c0804, 0 3px 0 #7a0d08, 0 0 18px rgba(255, 59, 48, 0.55); animation: lw-wobble 1.4s steps(2, jump-none) infinite; transform-origin: 50% 100%; }
+.loewen-rote-tag { transform: rotate(-3deg); }
+@keyframes lw-wobble { 0% { transform: rotate(-2deg); } 100% { transform: rotate(2deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-fan, .lw-flag > i, .lw-lion-roar, .lw-lion-idle, .lw-bg-glow, .loewen-rote, .lw-ticker-run, .lw-goal-text { animation: none !important; }
+  .lw-choreo { display: none; }
+  .lw-lamp-panel, .lw-lamp-beam, .lw-smoke { animation-duration: 1ms !important; animation-delay: 0s !important; }
+}
+
+/* neutralise the legacy LIGHT Löwen block in index.css (dark terrace palette wins) */
+html:root[data-edition='muenchen'][data-loewen='1'] body { background-image: none; }
+html:root[data-edition='muenchen'][data-loewen='1'] .ring-gold,
+html:root[data-edition='muenchen'][data-loewen='1'] .ring-accent { box-shadow: 0 0 0 1.5px #5aa0e6, 0 0 22px -6px rgba(90, 160, 230, 0.7); }
+html:root[data-edition='muenchen'][data-loewen='1'] .input:focus { box-shadow: 0 0 0 4px rgba(90, 160, 230, 0.3); border-color: #9cc9f6; }
+html:root[data-edition='muenchen'][data-loewen='1'] .loewen-intro,
+html:root[data-edition='muenchen'][data-loewen='1'] .krampus-intro { background: #02060f; }

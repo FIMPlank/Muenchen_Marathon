@@ -3,6 +3,7 @@ import { Beer, Camera, Check, Clock3, MapPin, Navigation, Plus, Wine, X } from '
 import { BottomSheet } from './BottomSheet'
 import { WeissbierJoker } from './checklist/WeissbierJoker'
 import { Avatar } from './Avatar'
+import { BreweryCard } from './cards/BreweryCard'
 import { NavChooser } from './map/NavChooser'
 import { useT } from '../i18n'
 import { stopStatuses, useApp } from '../store/appStore'
@@ -92,7 +93,15 @@ export function StopSheet() {
             </div>
           </div>
 
+          {/* München: the brewery as a big collectible card with the Maß button */}
+          {muc && (
+            <BreweryCard stop={stop} total={stops.length} status={st} has={!!myGluehwein} faceUp big toggleTestId="stop-mass-toggle" onToggle={toggle}>
+              <WeissbierJoker stopId={stop.id} compact />
+            </BreweryCard>
+          )}
+
           {/* hero: Verpflegung / Glühwein */}
+          {!muc && (
           <button
             data-testid={muc ? 'stop-mass-toggle' : 'stop-gluehwein-toggle'}
             aria-pressed={!!myGluehwein}
@@ -117,11 +126,6 @@ export function StopSheet() {
               {myGluehwein && <Check size={24} strokeWidth={3} />}
             </span>
           </button>
-
-          {muc && (
-            <div className="rounded-2xl border border-paper/10 px-4 py-3">
-              <WeissbierJoker stopId={stop.id} compact />
-            </div>
           )}
 
           {/* check-in split */}
