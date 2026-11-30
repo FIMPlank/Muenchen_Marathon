@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Coins, Disc3, RotateCcw, Spade, type LucideIcon } from 'lucide-react'
+import { Cherry, Coins, Disc3, RotateCcw, Spade, type LucideIcon } from 'lucide-react'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { SectionHeader } from '../components/ui/SectionHeader'
@@ -7,20 +7,22 @@ import { useWallet } from '../components/games/wallet'
 import { CoinFlip } from '../components/games/CoinFlip'
 import { WheelOfFortune } from '../components/games/WheelOfFortune'
 import { Blackjack } from '../components/games/Blackjack'
+import { SlotMachine } from '../components/games/SlotMachine'
 import '../components/games/games.css'
 import type { StringKey } from '../i18n/strings'
 
-type Game = 'coin' | 'wheel' | 'blackjack'
+type Game = 'coin' | 'wheel' | 'blackjack' | 'slots'
 const GAMES: { id: Game; icon: LucideIcon; name: StringKey; desc: StringKey; letter: string }[] = [
   { id: 'coin', icon: Coins, name: 'gamesCoin', desc: 'gamesCoinDesc', letter: 'A' },
   { id: 'wheel', icon: Disc3, name: 'gamesWheel', desc: 'gamesWheelDesc', letter: 'B' },
   { id: 'blackjack', icon: Spade, name: 'gamesBlackjack', desc: 'gamesBlackjackDesc', letter: 'C' },
+  { id: 'slots', icon: Cherry, name: 'slotsName', desc: 'slotsDesc', letter: 'D' },
 ]
 const LAST_KEY = 'cmm.games.last'
 const loadLast = (): Game => {
   try {
     const v = localStorage.getItem(LAST_KEY)
-    return v === 'wheel' || v === 'blackjack' || v === 'coin' ? v : 'coin'
+    return v === 'wheel' || v === 'blackjack' || v === 'coin' || v === 'slots' ? v : 'coin'
   } catch {
     return 'coin'
   }
@@ -84,6 +86,7 @@ function Stage({ game }: { game: Game }) {
   if (game === 'coin') body = <CoinFlip />
   if (game === 'wheel') body = <WheelOfFortune />
   if (game === 'blackjack') body = <Blackjack />
+  if (game === 'slots') body = <SlotMachine />
   return (
     <div key={game} className="@container surface-raised animate-fade-in p-5 sm:p-7 lg:p-9">
       {body}
@@ -116,7 +119,7 @@ export function GamesScreen() {
             <BalanceBand />
           </div>
           <div className="eyebrow hidden lg:block lg:pt-2">{t('gamesPickGame')}</div>
-          <div className="stagger grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-2.5" style={{ ['--i' as string]: 2 }} role="tablist" aria-label={t('gamesPickGame')}>
+          <div className="stagger grid grid-cols-4 gap-2 lg:grid-cols-1 lg:gap-2.5" style={{ ['--i' as string]: 2 }} role="tablist" aria-label={t('gamesPickGame')}>
             {GAMES.map((g) => {
               const on = game === g.id
               const Icon = g.icon
