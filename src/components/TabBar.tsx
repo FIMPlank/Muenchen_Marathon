@@ -9,7 +9,7 @@ export function TabBar() {
   const setTab = useApp((s) => s.setTab)
   return (
     <nav className="relative z-[1000] px-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }} aria-label="Navigation">
-      <div className="chrome mx-auto grid max-w-md grid-cols-4 rounded-[1.4rem] p-1">
+      <div className="chrome mx-auto grid max-w-md grid-cols-5 rounded-[1.4rem] p-1">
         {NAV.map((x) => {
           const active = tab === x.id
           const Icon = x.icon
