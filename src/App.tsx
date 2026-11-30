@@ -14,6 +14,7 @@ import { ChecklistScreen } from './screens/ChecklistScreen'
 import { GroupScreen } from './screens/GroupScreen'
 import { PhotosScreen } from './screens/PhotosScreen'
 import { GamesScreen } from './screens/GamesScreen'
+import { AdminScreen } from './screens/AdminScreen'
 import { SettingsSheet } from './screens/SettingsSheet'
 import { useOnline } from './hooks/useOnline'
 import { useGeoTracking } from './hooks/useGeoTracking'
@@ -92,6 +93,7 @@ function MemberApp() {
           {tab === 'group' && <Scroll key="group"><GroupScreen /></Scroll>}
           {tab === 'photos' && <Scroll key="photos"><PhotosScreen /></Scroll>}
         {tab === 'games' && <Scroll key="games"><GamesScreen /></Scroll>}
+        {tab === 'admin' && <Scroll key="admin"><AdminScreen /></Scroll>}
         </main>
         {!wide && tab !== 'map' && (
           <>

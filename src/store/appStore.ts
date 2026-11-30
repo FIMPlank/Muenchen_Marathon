@@ -5,7 +5,7 @@ import { SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
 
-export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games'
+export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games' | 'admin'
 export interface Toast {
   id: string
   text: string
