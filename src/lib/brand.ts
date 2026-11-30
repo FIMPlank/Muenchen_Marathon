@@ -8,7 +8,7 @@ export function bibNumbers(profiles: Record<string, Profile> | Profile[]): Recor
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
   return Object.fromEntries(list.map((p, i) => [p.id, i + 1]))
 }
-export const formatBib = (n: number | undefined) => (n ? String(n).padStart(3, '0') : '—')
+export const formatBib = (n: number | undefined) => (n ? String(n).padStart(3, '0') : '???')
 
 /** Straight-line course length through all stops in order (km). */
 export function courseKm(stops: Stop[]): number {

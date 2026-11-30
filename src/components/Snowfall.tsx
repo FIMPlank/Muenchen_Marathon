@@ -1,27 +1,10 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Refined ambient snowfall: three depth layers (far = tiny & slow, near = larger, soft & a touch faster)
- * plus a few faint warm "market light" bokeh specks drifting upward. Very low opacity so text stays
- * crisp. Sprites are pre-rendered once; ≤ 56 particles; pauses when hidden; off for reduced motion.
+ * Barely-there snowfall: ~28 fine paper-coloured specks in two depth layers, falling slowly with a
+ * gentle sway. Low alpha so text stays crisp. Pauses when the tab is hidden; off for reduced motion.
  */
-type P = { x: number; y: number; r: number; vy: number; vx: number; phase: number; amp: number; a: number; layer: number }
-
-function sprite(radius: number, inner: string, outer: string, blur: number) {
-  const s = Math.ceil((radius + blur) * 2)
-  const c = document.createElement('canvas')
-  c.width = c.height = s * 2
-  const g = c.getContext('2d')!
-  const grd = g.createRadialGradient(s, s, 0, s, s, s)
-  grd.addColorStop(0, inner)
-  grd.addColorStop(Math.max(0.05, radius / (radius + blur)) * 0.6, inner)
-  grd.addColorStop(1, outer)
-  g.fillStyle = grd
-  g.beginPath()
-  g.arc(s, s, s, 0, Math.PI * 2)
-  g.fill()
-  return c
-}
+type P = { x: number; y: number; r: number; vy: number; phase: number; amp: number; a: number }
 
 export function Snowfall() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -30,71 +13,48 @@ export function Snowfall() {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
     let w = 0
     let h = 0
+    let raf = 0
+    let last = performance.now()
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     const resize = () => {
-      w = window.innerWidth
-      h = window.innerHeight
+      w = canvas.clientWidth
+      h = canvas.clientHeight
       canvas.width = w * dpr
       canvas.height = h * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
-
-    const flakeSprite = sprite(2, 'rgba(255,255,255,1)', 'rgba(255,255,255,0)', 3)
-    const bokehSprite = sprite(6, 'rgba(255,214,140,0.9)', 'rgba(240,196,96,0)', 14)
-
-    // layer: 0 far, 1 mid, 2 near
-    const LAYERS = [
-      { n: 22, r: [0.6, 1.1], vy: [0.18, 0.3], a: [0.18, 0.32], amp: 0.15 },
-      { n: 16, r: [1.1, 1.8], vy: [0.3, 0.5], a: [0.22, 0.38], amp: 0.28 },
-      { n: 10, r: [2.0, 3.2], vy: [0.5, 0.8], a: [0.16, 0.28], amp: 0.45 },
-    ]
-    const rnd = (a: number, b: number) => a + Math.random() * (b - a)
-    const flakes: P[] = []
-    LAYERS.forEach((L, layer) => {
-      for (let i = 0; i < L.n; i++)
-        flakes.push({ x: Math.random() * w, y: Math.random() * h, r: rnd(L.r[0], L.r[1]), vy: rnd(L.vy[0], L.vy[1]), vx: rnd(-0.06, 0.06), phase: Math.random() * 6.28, amp: L.amp, a: rnd(L.a[0], L.a[1]), layer })
-    })
-    const bokeh: P[] = Array.from({ length: 8 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: rnd(10, 26), vy: -rnd(0.04, 0.1), vx: rnd(-0.03, 0.03), phase: Math.random() * 6.28, amp: 0.1, a: rnd(0.035, 0.07), layer: -1 }))
-
-    let raf = 0
-    let last = performance.now()
+    const count = Math.round(Math.min(32, Math.max(16, (w * h) / 38000)))
+    const make = (y?: number): P => {
+      const near = Math.random() < 0.3
+      return {
+        x: Math.random() * w,
+        y: y ?? Math.random() * h,
+        r: near ? 1.1 + Math.random() * 0.7 : 0.5 + Math.random() * 0.5,
+        vy: near ? 14 + Math.random() * 8 : 6 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        amp: 6 + Math.random() * 14,
+        a: near ? 0.22 + Math.random() * 0.12 : 0.1 + Math.random() * 0.12,
+      }
+    }
+    const ps: P[] = Array.from({ length: count }, () => make())
     const tick = (now: number) => {
-      const dt = Math.min(50, now - last) / 16.7
+      const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       ctx.clearRect(0, 0, w, h)
-      // bokeh (behind)
-      for (const b of bokeh) {
-        b.y += b.vy * dt
-        b.phase += 0.004 * dt
-        b.x += b.vx * dt + Math.sin(b.phase) * 0.08 * dt
-        if (b.y < -40) {
-          b.y = h + 40
-          b.x = Math.random() * w
-        }
-        const pulse = 0.75 + 0.25 * Math.sin(b.phase * 3)
-        ctx.globalAlpha = b.a * pulse
-        const d = b.r * 2.6
-        ctx.drawImage(bokehSprite, b.x - d / 2, b.y - d / 2, d, d)
+      for (const p of ps) {
+        p.y += p.vy * dt
+        p.phase += dt * 0.6
+        if (p.y > h + 4) Object.assign(p, make(-4))
+        const x = p.x + Math.sin(p.phase) * p.amp
+        ctx.globalAlpha = p.a
+        ctx.fillStyle = '#f3eee4'
+        ctx.beginPath()
+        ctx.arc(x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fill()
       }
-      // snow
-      for (const f of flakes) {
-        f.y += f.vy * dt
-        f.phase += 0.012 * dt
-        f.x += f.vx * dt + Math.sin(f.phase) * f.amp * dt
-        if (f.y > h + 8) {
-          f.y = -8
-          f.x = Math.random() * w
-        }
-        if (f.x < -8) f.x = w + 8
-        else if (f.x > w + 8) f.x = -8
-        ctx.globalAlpha = f.a
-        const d = f.r * (f.layer === 2 ? 4.2 : 3.2)
-        ctx.drawImage(flakeSprite, f.x - d / 2, f.y - d / 2, d, d)
-      }
-      ctx.globalAlpha = 1
       raf = requestAnimationFrame(tick)
     }
     const start = () => {
