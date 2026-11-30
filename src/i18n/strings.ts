@@ -428,6 +428,14 @@ const de = {
   fieberNextLevel: 'NÄCHSTES LEVEL',
   fieberHand: 'Deine Hand: wisch durch die Karten',
   fieberPickups: 'AUFSAMMELN',
+  bossBestiary: 'BOSSE',
+  bossBestiaryLead: 'Jede Brauerei hat ihren Endgegner. Zusammen schafft ihr sie.',
+  bossDefeated: 'BESIEGT',
+  bossNext: 'Boss',
+  bossLedger: 'Boss-Bilanz',
+  bossLedgerNone: 'Noch kein Boss besiegt. Die Grantler lachen.',
+  bossFinalHit: 'Finaler Treffer: {name}',
+  bossLoot: 'Loot: {loot}',
 }
 
 export type StringKey = keyof typeof de
@@ -835,6 +843,14 @@ const en: Record<StringKey, string> = {
   fieberNextLevel: 'NEXT LEVEL',
   fieberHand: 'Your hand: swipe through the cards',
   fieberPickups: 'PICK UPS',
+  bossBestiary: 'BOSSES',
+  bossBestiaryLead: 'Every brewery has its end boss. Together you can take them down.',
+  bossDefeated: 'DEFEATED',
+  bossNext: 'Boss',
+  bossLedger: 'Boss tally',
+  bossLedgerNone: 'No boss defeated yet. The grumps are laughing.',
+  bossFinalHit: 'Final blow: {name}',
+  bossLoot: 'Loot: {loot}',
 }
 
 export const strings = { de, en } as const

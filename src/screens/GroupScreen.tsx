@@ -11,6 +11,7 @@ import { SectionHeader } from '../components/ui/SectionHeader'
 import { Podium, type Ranked } from '../components/group/Podium'
 import { bibNumbers, formatBib } from '../lib/brand'
 import { ArcadeBoard, PixelTrophies } from '../components/group/ArcadeBoard'
+import { BossLedger } from '../components/bosses/BossLedger'
 import { MiniCard } from '../components/cards/BreweryCard'
 
 /** WERTUNG: official results sheet — podium, results table, checkpoint matrix. */
@@ -117,6 +118,7 @@ export function GroupScreen() {
         <div className="stagger xl:col-span-7" style={{ ['--i' as string]: 3 }}>
           <div className="eyebrow mb-4">{t('leaderboard')}</div>
           {muc && <ArcadeBoard ranked={ranked} meId={me?.id} krampusId={kid} />}
+          {muc && <BossLedger />}
           {!muc && (
           <div className="surface-raised overflow-hidden" data-testid="leaderboard">
             <table className="w-full border-collapse text-left">

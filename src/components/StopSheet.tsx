@@ -4,6 +4,7 @@ import { BottomSheet } from './BottomSheet'
 import { WeissbierJoker } from './checklist/WeissbierJoker'
 import { Avatar } from './Avatar'
 import { BreweryCard } from './cards/BreweryCard'
+import { BossEncounter } from './bosses/BossEncounter'
 import { NavChooser } from './map/NavChooser'
 import { useT } from '../i18n'
 import { stopStatuses, useApp } from '../store/appStore'
@@ -83,6 +84,8 @@ export function StopSheet() {
         title={<span className="block">{stop.name}</span>}
       >
         <div className="flex flex-col gap-6 pb-2">
+          {muc && <BossEncounter stop={stop} variant="full" />}
+
           {/* lead + race stats */}
           <div>
             {stop.subtitle && <p className="pt-0.5 font-serif text-[1.2rem] leading-snug text-paper-dim">{stop.subtitle}</p>}
