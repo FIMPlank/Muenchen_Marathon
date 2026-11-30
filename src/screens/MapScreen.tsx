@@ -12,6 +12,7 @@ import { bibNumbers, clock, courseKm, formatKm } from '../lib/brand'
 import { config } from '../config'
 import { useWide, useMediaQuery } from '../hooks/useMediaQuery'
 import { StopMarker } from '../components/map/StopMarker'
+import { MiniCard } from '../components/cards/BreweryCard'
 import { PersonMarker } from '../components/map/PersonMarker'
 import { MyPositionMarker } from '../components/map/MyPositionMarker'
 import { RouteLine } from '../components/map/RouteLine'
@@ -65,6 +66,7 @@ export function MapScreen() {
   const sortedStops = useMemo(() => [...stops].sort((a, b) => a.order - b.order), [stops])
   const status = useMemo(() => stopStatuses(sortedStops, checklist, me?.id), [sortedStops, checklist, me?.id])
   const finishId = sortedStops[sortedStops.length - 1]?.id
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const nextStop = sortedStops.find((s) => status[s.id] === 'current') ?? null
   const doneCount = sortedStops.filter((s) => status[s.id] === 'done').length
   const bibs = useMemo(() => bibNumbers(profiles), [profiles])
@@ -215,13 +217,19 @@ export function MapScreen() {
               {nextStop ? (
                 <div className="flex items-stretch gap-3 p-3 pl-4">
                   <button className="pressable flex min-w-0 flex-1 items-center gap-3.5 text-left" onClick={() => selectStop(nextStop.id)} data-testid="next-stop">
-                    <span className="flex w-[3.4rem] shrink-0 flex-col items-start">
-                      <span className="font-condensed text-[0.6rem] tracking-[0.18em] text-race-400">CP</span>
-                      <span className="numeral text-[2.7rem] text-paper">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
-                    </span>
+                    {muc ? (
+                      <span className="fb w-[3.1rem] shrink-0">
+                        <MiniCard stop={nextStop} total={sortedStops.length} state="ok" className="!h-[4.1rem] !w-[3.1rem]" />
+                      </span>
+                    ) : (
+                      <span className="flex w-[3.4rem] shrink-0 flex-col items-start">
+                        <span className="font-condensed text-[0.6rem] tracking-[0.18em] text-race-400">CP</span>
+                        <span className="numeral text-[2.7rem] text-paper">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
-                      <span className="eyebrow block truncate !text-[0.62rem]">{t('mapNextCheckpoint')}</span>
-                      <span className="mt-1 block truncate font-display text-[1.3rem]">{nextStop.name}</span>
+                      <span className={`eyebrow block !text-[0.62rem] ${muc ? 'whitespace-normal !tracking-[0.06em] !text-[0.55rem]' : 'truncate'}`}>{muc ? t('fieberNextLevel') : t('mapNextCheckpoint')}</span>
+                      <span className={`mt-1 block font-display ${muc ? 'line-clamp-2 break-words text-[0.95rem] leading-[1.15]' : 'truncate text-[1.3rem]'}`}>{nextStop.name}</span>
                       <span className="mt-1 block truncate text-[0.85rem] text-muted">
                         {dist != null ? (
                           <span className="tnum">
@@ -313,6 +321,7 @@ function RacePanel({
   onNavigate: (s: Stop) => void
 }) {
   const t = useT()
+  const muc = useApp((s) => s.edition) === 'muenchen'
   return (
     <section
       className="chrome absolute left-6 z-[900] flex animate-rise flex-col overflow-hidden rounded-[1.6rem]"
@@ -344,13 +353,19 @@ function RacePanel({
         {nextStop ? (
           <>
             <button className="pressable flex w-full items-start gap-4 text-left" onClick={() => onSelect(nextStop.id)} data-testid="next-stop">
-              <span className="flex shrink-0 flex-col">
-                <span className="font-condensed text-[0.62rem] tracking-[0.2em] text-race-400">CP</span>
-                <span className="numeral text-[3rem] lg:text-[3.6rem]">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
-              </span>
+              {muc ? (
+                <span className="fb shrink-0">
+                  <MiniCard stop={nextStop} total={stops.length} state="ok" className="!h-[5.6rem] !w-[4.2rem]" />
+                </span>
+              ) : (
+                <span className="flex shrink-0 flex-col">
+                  <span className="font-condensed text-[0.62rem] tracking-[0.2em] text-race-400">CP</span>
+                  <span className="numeral text-[3rem] lg:text-[3.6rem]">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
+                </span>
+              )}
               <span className="min-w-0 flex-1 pt-1">
-                <span className="eyebrow block !text-[0.62rem]">{t('mapNextCheckpoint')}</span>
-                <span className="mt-1.5 block font-display text-[1.45rem] leading-[0.95]">{nextStop.name}</span>
+                <span className={`eyebrow block !text-[0.62rem] ${muc ? 'whitespace-normal !tracking-[0.06em] !text-[0.55rem]' : ''}`}>{muc ? t('fieberNextLevel') : t('mapNextCheckpoint')}</span>
+                <span className={`mt-1.5 block font-display leading-[0.95] ${muc ? 'break-words text-[1rem] leading-[1.15]' : 'text-[1.45rem]'}`}>{nextStop.name}</span>
                 {nextStop.subtitle && <span className="mt-1.5 block truncate font-serif text-[1.02rem] text-paper-dim">{nextStop.subtitle}</span>}
               </span>
             </button>

@@ -4,6 +4,8 @@ import { Marker } from 'react-leaflet'
 import type { Stop } from '../../lib/backend/types'
 import type { StopStatus } from '../../store/appStore'
 import { esc, ICON_CHECK } from './icons'
+import { useApp } from '../../store/appStore'
+import '../cards/cards.css'
 
 /**
  * Race checkpoint marker: a Bavarian lozenge.
@@ -11,7 +13,23 @@ import { esc, ICON_CHECK } from './icons'
  *  done = Weißblau with check · finish = chequered paper lozenge + "ZIEL" tag
  */
 export function StopMarker({ stop, status, isFinish, onSelect, compact = false, finishLabel = 'Ziel' }: { stop: Stop; status: StopStatus; isFinish: boolean; onSelect: (id: number) => void; compact?: boolean; finishLabel?: string }) {
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const icon = useMemo(() => {
+    if (muc) {
+      // FIEBERTRAUM: a little pixel playing card with the brewery number
+      const current = status === 'current'
+      const w = current ? (compact ? 28 : 34) : compact ? 22 : 26
+      const h = Math.round(w * 1.38)
+      const num = String(stop.order).padStart(2, '0')
+      const inner = status === 'done' ? ICON_CHECK(compact ? 12 : 15) : isFinish ? '★' : status === 'upcoming' ? '?' : num
+      const tag = current
+        ? `<span class="fb-mk-tag"><b>${num}</b>${esc(stop.name)}</span>`
+        : isFinish && !compact
+          ? `<span class="fb-mk-tag"><b>★</b>${esc(finishLabel)}</span>`
+          : ''
+      const html = `<div data-testid="stop-marker-${stop.id}" aria-label="${esc(stop.name)}" class="fb-mk fb-mk--${status}${isFinish ? ' fb-mk--finish' : ''}" style="--w:${w}px;--h:${h}px">${inner}${tag}</div>`
+      return L.divIcon({ html, className: '', iconSize: [w, h], iconAnchor: [w / 2, h / 2] })
+    }
     const current = status === 'current'
     const side = current ? (compact ? 26 : 32) : compact ? 20 : 25
     const box = Math.round(side * 1.42) // lozenge diagonal
@@ -29,7 +47,7 @@ export function StopMarker({ stop, status, isFinish, onSelect, compact = false, 
       ${tag}
     </div>`
     return L.divIcon({ html, className: '', iconSize: [box, box], iconAnchor: [box / 2, box / 2] })
-  }, [status, isFinish, stop.id, stop.order, stop.name, compact, finishLabel])
+  }, [muc, status, isFinish, stop.id, stop.order, stop.name, compact, finishLabel])
 
   return (
     <Marker

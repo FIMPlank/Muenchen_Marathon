@@ -23,6 +23,7 @@ import { useRegroupAlerts } from './hooks/useRegroupAlerts'
 import { useKrampus } from './hooks/useKrampus'
 import { useEdition } from './hooks/useEdition'
 import { LoewenIntro } from './components/loewen/LoewenIntro'
+import { UltrasLayer } from './components/ultras/UltrasLayer'
 import { useShake } from './hooks/useShake'
 import { Embers } from './components/krampus/Embers'
 import { KrampusIntro } from './components/krampus/KrampusIntro'
@@ -30,6 +31,9 @@ import { DareSheet } from './components/krampus/DareSheet'
 import { DareAlert } from './components/krampus/DareAlert'
 import { startUploadQueue } from './lib/uploadQueue'
 import { useT } from './i18n'
+import { CrtOverlay } from './components/fieber/CrtOverlay'
+import { LiquidBackground } from './components/fieber/LiquidBackground'
+import { PixelBurst } from './components/fieber/PixelBurst'
 
 export default function App() {
   const booting = useApp((s) => s.booting)
@@ -61,6 +65,13 @@ export default function App() {
   return (
     <>
       {edition === 'christkindl' && <ShakeListener />}
+      {edition === 'muenchen' && (
+        <>
+          <LiquidBackground />
+          <CrtOverlay />
+          <PixelBurst />
+        </>
+      )}
       <Snowfall />
       <Embers />
       {/* forged chains along the screen edges in Krampus-Modus */}
@@ -69,6 +80,7 @@ export default function App() {
       {me ? <MemberApp /> : <JoinScreen />}
       <KrampusIntro />
       <LoewenIntro />
+      <UltrasLayer />
       {/* sixty-blue scarf stripes along the edges in Löwen-Modus */}
       <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[8px]" aria-hidden />
       <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[8px]" aria-hidden />
