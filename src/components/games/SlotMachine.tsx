@@ -374,7 +374,7 @@ export function SlotMachine() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 font-serif text-[1rem] text-muted">{t('slotsPayLine', { n: '2–20' })}</p>
+        <p className="mt-3 font-serif text-[1rem] text-muted">{t('slotsPayLine', { n: `2–${SLOT_JACKPOT_MULT}` })}</p>
       </details>
     </div>
   )

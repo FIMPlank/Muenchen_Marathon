@@ -7,7 +7,7 @@ import { SLOT_SYMBOLS, type SlotTheme } from '../../lib/games/core'
 const INK = '#2b1a12'
 const sw = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
 
-const XMAS: Record<string, ReactNode> = {
+export const XMAS: Record<string, ReactNode> = {
   gluehwein: (
     <>
       <path d="M15 8c-3 3 3 4 0 8M23 6c-3 3 3 4 0 9M31 8c-3 3 3 4 0 8" fill="none" stroke="#b8a48c" strokeWidth="2" strokeLinecap="round" />
@@ -109,12 +109,12 @@ const XMAS: Record<string, ReactNode> = {
 }
 
 /* ───────── München: 16×16 pixel art ───────── */
-const PX: Palette = {
+export const PX: Palette = {
   k: '#1b0f2e', w: '#fff6dc', y: '#ffc21a', Y: '#ffe27a', a: '#f0a30a', o: '#c8781a', b: '#7a4310', B: '#d9953a',
   c: '#f1d9a8', C: '#d8b98a', r: '#e0245e', R: '#a3123e', g: '#3fae4f', G: '#1f7a35', s: '#4cc3ff', d: '#8a5a2e',
   n: '#d8c9a8', e: '#8a8aa0', m: '#c79a1f', p: '#f4a259', h: '#fff0a8', l: '#c8d8e8', t: '#f5ecff',
 }
-const PXFRAMES: Record<string, string[]> = {
+export const PXFRAMES: Record<string, string[]> = {
   mass: [
     '................',
     '..wwwwwwwww.....',
