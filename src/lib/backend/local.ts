@@ -23,13 +23,14 @@ import {
   type Photo,
   type Profile,
   type Stop,
+  type Dare,
   type SubscribeHandlers,
 } from './types'
 
 const P = 'cmm.demo.'
 const SESSION_KEY = 'cmm.demo.session'
-type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops'
-type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo; stops: Stop }
+type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops' | 'dares'
+type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo; stops: Stop; dares: Dare }
 type Msg = { table: TableName; change: Change<RowOf[TableName]> }
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms + Math.random() * 60))
@@ -84,7 +85,7 @@ export function createLocalBackend(): Backend {
     window.addEventListener('storage', (e) => {
       if (!e.key?.startsWith(P)) return
       const table = e.key.slice(P.length) as TableName
-      if (!['profiles', 'checklist', 'locations', 'photos', 'stops'].includes(table)) return
+      if (!['profiles', 'checklist', 'locations', 'photos', 'stops', 'dares'].includes(table)) return
       const oldV: Record<string, unknown> = JSON.parse(e.oldValue || '{}')
       const newV: Record<string, unknown> = JSON.parse(e.newValue || '{}')
       for (const [k, v] of Object.entries(newV))
@@ -180,6 +181,7 @@ export function createLocalBackend(): Backend {
         checklist: Object.values(read('checklist')),
         locations: Object.values(read('locations')),
         photos: Object.values(read('photos')),
+        dares: Object.values(read('dares')),
       }
     },
 
@@ -374,9 +376,47 @@ export function createLocalBackend(): Backend {
       write('stops', rows)
     },
 
+    async sendDare({ id, to_user, text }) {
+      await delay()
+      const from_user = requireMember()
+      const rows = read('dares')
+      if (rows[id]) return rows[id] // idempotent retry
+      const body = text.trim()
+      if (!body || body.length > 140) throw new BackendError('unknown', 'dare text must be 1–140 chars')
+      if (to_user === from_user) throw new BackendError('unknown', 'dares_not_self')
+      if (!read('profiles')[to_user]) throw new BackendError('unknown', 'recipient is not a member')
+      const cutoff = Date.now() - 30 * 60_000
+      if (Object.values(rows).some((d) => d.from_user === from_user && new Date(d.created_at).getTime() > cutoff))
+        throw new BackendError('unknown', 'dare_cooldown')
+      const row: Dare = { id, from_user, to_user, text: body, created_at: new Date().toISOString(), done_at: null }
+      rows[id] = row
+      write('dares', rows)
+      emit({ table: 'dares', change: { type: 'upsert', row } })
+      return row
+    },
+
+    async completeDare(dareId) {
+      await delay()
+      const me = requireMember()
+      const rows = read('dares')
+      const d = rows[dareId]
+      if (!d || d.to_user !== me) throw new BackendError('not_member', 'dare_not_yours')
+      if (d.done_at) return
+      rows[dareId] = { ...d, done_at: new Date().toISOString() }
+      write('dares', rows)
+      emit({ table: 'dares', change: { type: 'upsert', row: rows[dareId] } })
+    },
+
     async adminDeleteMember(userId) {
       await delay()
       requireMember()
+      const dares = read('dares') // cascade like the FK on marathon.dares
+      for (const [k, d] of Object.entries(dares))
+        if (d.from_user === userId || d.to_user === userId) {
+          delete dares[k]
+          emit({ table: 'dares', change: { type: 'delete', key: k } })
+        }
+      write('dares', dares)
       const photos = read('photos')
       for (const [k, p] of Object.entries(photos))
         if (p.user_id === userId) {

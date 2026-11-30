@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
-import type { Change, ChecklistEntry, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
+import type { Change, ChecklistEntry, Dare, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
 import { SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
@@ -24,6 +24,8 @@ const LS = {
   lang: 'cmm.lang',
   sharing: 'cmm.sharing',
   wake: 'cmm.wakeLock',
+  krampus: 'cmm.krampus',
+  shake: 'cmm.shake',
 }
 function lsGet(k: string): string | null {
   try {
@@ -59,6 +61,7 @@ export interface AppState {
   checklist: ById<ChecklistEntry>
   locations: ById<LocationRow> // by user_id
   photos: ById<Photo>
+  dares: ById<Dare>
   // ui / device
   lang: Lang
   tab: Tab
@@ -69,6 +72,12 @@ export interface AppState {
   realtime: 'connected' | 'connecting' | 'disconnected'
   sharing: boolean
   wakeLockWanted: boolean
+  /** Krampus-Modus: auto = 21:00–05:00 */
+  krampusMode: 'auto' | 'on' | 'off'
+  krampusActive: boolean
+  shakeEnabled: boolean
+  /** increments on every detected shake (Snowfall/Embers listen) */
+  shakeNonce: number
   myPosition: MyPosition | null
   gpsError: 'denied' | 'unavailable' | null
   toasts: Toast[]
@@ -86,6 +95,10 @@ export interface AppState {
   setOnline(o: boolean): void
   setSharing(on: boolean): void
   setWakeLockWanted(on: boolean): void
+  setKrampusMode(m: AppState['krampusMode']): void
+  setKrampusActive(on: boolean): void
+  setShakeEnabled(on: boolean): void
+  shake(): void
   setMyPosition(p: MyPosition | null): void
   setGpsError(e: AppState['gpsError']): void
   setSettingsOpen(o: boolean): void
@@ -99,6 +112,10 @@ export interface AppState {
   removeEntry(id: string): Promise<void>
 
   // photos (realtime/optimistic merge from upload queue)
+  // Krampus dares (implemented by backend agent)
+  sendDare(toUser: string, text: string): Promise<void>
+  completeDare(id: string): Promise<void>
+
   upsertPhotoLocal(p: Photo): void
   removePhotoLocal(id: string): void
 }
@@ -111,6 +128,7 @@ export const useApp = create<AppState>((set, get) => ({
   checklist: {},
   locations: {},
   photos: {},
+  dares: {},
   lang: (lsGet(LS.lang) as Lang) || 'de',
   tab: 'map',
   selectedStopId: null,
@@ -119,6 +137,10 @@ export const useApp = create<AppState>((set, get) => ({
   realtime: 'connecting',
   sharing: lsGet(LS.sharing) !== '0',
   wakeLockWanted: lsGet(LS.wake) === '1',
+  krampusMode: ((m) => (m === 'on' || m === 'off' ? m : 'auto'))(lsGet(LS.krampus)),
+  krampusActive: false,
+  shakeEnabled: lsGet(LS.shake) === '1',
+  shakeNonce: 0,
   myPosition: null,
   gpsError: null,
   toasts: [],
@@ -148,6 +170,8 @@ export const useApp = create<AppState>((set, get) => ({
       checklist: { ...pendingOnly(s.checklist, snap.checklist), ...by(snap.checklist, (c) => c.id) },
       locations: by(snap.locations, (l) => l.user_id),
       photos: { ...s.photos, ...by(snap.photos, (p) => p.id) },
+      // keep optimistic (not yet confirmed) dares
+      dares: { ...pendingDaresOnly(s.dares), ...by(snap.dares ?? [], (d) => d.id) },
     }))
   },
   startRealtime() {
@@ -166,6 +190,7 @@ export const useApp = create<AppState>((set, get) => ({
       checklist: (c) => set((s) => ({ checklist: applyChange(s.checklist, c, (r) => r.id) })),
       locations: (c) => set((s) => ({ locations: applyChange(s.locations, c, (r) => r.user_id) })),
       photos: (c) => set((s) => ({ photos: applyChange(s.photos, c, (r) => r.id) })),
+      dares: (c) => set((s) => ({ dares: applyChange(s.dares, c, (r) => r.id) })),
       status: (r) => {
         const prev = get().realtime
         set({ realtime: r })
@@ -199,6 +224,20 @@ export const useApp = create<AppState>((set, get) => ({
   setWakeLockWanted(on) {
     lsSet(LS.wake, on ? '1' : '0')
     set({ wakeLockWanted: on })
+  },
+  setKrampusMode(m) {
+    lsSet(LS.krampus, m)
+    set({ krampusMode: m })
+  },
+  setKrampusActive(on) {
+    if (get().krampusActive !== on) set({ krampusActive: on })
+  },
+  setShakeEnabled(on) {
+    lsSet(LS.shake, on ? '1' : '0')
+    set({ shakeEnabled: on })
+  },
+  shake() {
+    set((s) => ({ shakeNonce: s.shakeNonce + 1 }))
   },
   setMyPosition(p) {
     set({ myPosition: p })
@@ -257,6 +296,40 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
+  async sendDare(toUser, text) {
+    const me = get().me
+    const body = text.trim()
+    if (!me || !body) return
+    const dare: Dare = { id: uuid(), from_user: me.id, to_user: toUser, text: body, created_at: new Date().toISOString(), done_at: null }
+    pendingDares.add(dare.id)
+    set((s) => ({ dares: { ...s.dares, [dare.id]: dare } }))
+    try {
+      const saved = await backend.sendDare({ id: dare.id, to_user: toUser, text: body })
+      set((s) => ({ dares: { ...s.dares, [saved.id]: saved } }))
+    } catch (e) {
+      set((s) => {
+        const next = { ...s.dares }
+        delete next[dare.id]
+        return { dares: next }
+      })
+      const msg = String((e as Error)?.message ?? e)
+      get().toast(msg.includes('dare_cooldown') ? 'Der Krampus muss sich erst erholen – nur eine Strafe pro 30 Minuten.' : msg, 'error')
+    } finally {
+      pendingDares.delete(dare.id)
+    }
+  },
+  async completeDare(id) {
+    const prev = get().dares[id]
+    if (!prev || prev.done_at) return
+    set((s) => ({ dares: { ...s.dares, [id]: { ...prev, done_at: new Date().toISOString() } } }))
+    try {
+      await backend.completeDare(id)
+    } catch (e) {
+      set((s) => ({ dares: { ...s.dares, [id]: prev } })) // rollback
+      get().toast(String((e as Error)?.message ?? e), 'error')
+    }
+  },
+
   upsertPhotoLocal(p) {
     set((s) => ({ photos: { ...s.photos, [p.id]: p } }))
   },
@@ -268,6 +341,12 @@ export const useApp = create<AppState>((set, get) => ({
     })
   },
 }))
+
+/** dares sent locally but not yet confirmed */
+const pendingDares = new Set<string>()
+function pendingDaresOnly(local: ById<Dare>): ById<Dare> {
+  return Object.fromEntries(Object.entries(local).filter(([id]) => pendingDares.has(id)))
+}
 
 /** ids created locally but not yet confirmed by the server */
 const pendingIds = new Set<string>()

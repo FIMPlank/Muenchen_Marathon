@@ -49,6 +49,16 @@ export interface Photo {
   created_at: string
 }
 
+/** Krampus penalty dare: sent by the current Krampus (last place) to another member */
+export interface Dare {
+  id: string // client uuid
+  from_user: string
+  to_user: string
+  text: string
+  created_at: string
+  done_at: string | null
+}
+
 export type Change<T> = { type: 'upsert'; row: T } | { type: 'delete'; key: string }
 
 export interface Snapshot {
@@ -57,6 +67,7 @@ export interface Snapshot {
   checklist: ChecklistEntry[]
   locations: LocationRow[]
   photos: Photo[]
+  dares: Dare[]
 }
 
 export interface SubscribeHandlers {
@@ -67,6 +78,7 @@ export interface SubscribeHandlers {
   /** key for delete = user_id */
   locations?: (c: Change<LocationRow>) => void
   photos?: (c: Change<Photo>) => void
+  dares?: (c: Change<Dare>) => void
   status?: (s: 'connected' | 'connecting' | 'disconnected') => void
 }
 
@@ -130,6 +142,12 @@ export interface Backend {
   /** displayable URL (signed URL in supabase, object URL in demo) */
   photoUrl(photo: Photo): Promise<string>
   deletePhoto(photo: Photo): Promise<void>
+
+  // ---- Krampus dares ----
+  /** sender = me; rate limit: max 1 dare per sender per 30 min (server-enforced, error 'dare_cooldown') */
+  sendDare(d: { id: string; to_user: string; text: string }): Promise<Dare>
+  /** only the recipient can mark it done */
+  completeDare(id: string): Promise<void>
 
   // ---- admin (no extra login: any joined member may use these) ----
   /** id null = append a new checkpoint at the end of the route */

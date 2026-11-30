@@ -99,6 +99,28 @@ select pg_temp.exec_as(:B, $q$delete from storage.objects where bucket_id = 'mar
 select pg_temp.expect_count(:A, $q$select 1 from storage.objects where bucket_id = 'marathon-photos'$q$, 0, '… admin cleanup removed it');
 
 
+-- ── Krampus dares ──
+select pg_temp.expect_fail(:C, $q$insert into marathon.dares (id, from_user, to_user, text) values ('d0000000-0000-4000-8000-000000000000', auth.uid(), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'hack')$q$, 'non-member cannot send dare');
+select pg_temp.expect_count(:C, 'select 1 from marathon.dares', 0, 'non-member cannot read dares');
+select pg_temp.expect_fail(:A, $q$insert into marathon.dares (from_user, to_user, text) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'spoof')$q$, 'cannot send as someone else');
+select pg_temp.expect_fail(:A, $q$insert into marathon.dares (to_user, text) values (auth.uid(), 'self')$q$, 'cannot dare yourself');
+select pg_temp.exec_as(:A, $q$insert into marathon.dares (id, to_user, text) values ('d1111111-1111-4111-8111-111111111111', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Sing Last Christmas')$q$, 'A (Krampus) sends dare to B');
+select pg_temp.expect_count(:B, 'select 1 from marathon.dares', 1, 'B sees the dare');
+select pg_temp.expect_fail(:A, $q$insert into marathon.dares (to_user, text) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Noch eine')$q$, 'second dare within 30 min → dare_cooldown');
+select pg_temp.expect_fail(:A, $q$select marathon.complete_dare('d1111111-1111-4111-8111-111111111111')$q$, 'sender cannot complete');
+select pg_temp.expect_fail(:A, $q$update marathon.dares set done_at = now() where true$q$, 'direct update blocked (no grant)');
+select pg_temp.expect_count(:A, 'select 1 from marathon.dares where done_at is not null', 0, '… dare still open');
+select pg_temp.exec_as(:B, $q$select marathon.complete_dare('d1111111-1111-4111-8111-111111111111')$q$, 'recipient B completes');
+select pg_temp.expect_count(:A, 'select 1 from marathon.dares where done_at is not null', 1, 'dare marked done');
+select pg_temp.expect_fail(:A, $q$delete from marathon.dares where true$q$, 'delete blocked (no grant)');
+select pg_temp.expect_count(:A, 'select 1 from marathon.dares', 1, '… dare survives');
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'marathon' and tablename = 'dares') then
+    raise exception 'TEST FAILED: dares not in realtime publication';
+  end if;
+  raise notice 'ok  – dares are realtime';
+end $$;
+
 -- ── admin functions (any member, no extra login) ──
 select pg_temp.expect_fail(:C, $q$select marathon.admin_upsert_stop(null, 'Hack', null, 48.1, 11.5, 50)$q$, 'non-member cannot add stop');
 select pg_temp.expect_fail(:C, $q$select marathon.admin_delete_member('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')$q$, 'non-member cannot delete member');
