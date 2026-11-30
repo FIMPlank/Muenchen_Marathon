@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
-import type { Change, ChecklistEntry, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
+import type { Change, ChecklistEntry, Dare, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
 import { SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
@@ -59,6 +59,7 @@ export interface AppState {
   checklist: ById<ChecklistEntry>
   locations: ById<LocationRow> // by user_id
   photos: ById<Photo>
+  dares: ById<Dare>
   // ui / device
   lang: Lang
   tab: Tab
@@ -99,6 +100,10 @@ export interface AppState {
   removeEntry(id: string): Promise<void>
 
   // photos (realtime/optimistic merge from upload queue)
+  // Krampus dares (implemented by backend agent)
+  sendDare(toUser: string, text: string): Promise<void>
+  completeDare(id: string): Promise<void>
+
   upsertPhotoLocal(p: Photo): void
   removePhotoLocal(id: string): void
 }
@@ -111,6 +116,7 @@ export const useApp = create<AppState>((set, get) => ({
   checklist: {},
   locations: {},
   photos: {},
+  dares: {},
   lang: (lsGet(LS.lang) as Lang) || 'de',
   tab: 'map',
   selectedStopId: null,
@@ -255,6 +261,13 @@ export const useApp = create<AppState>((set, get) => ({
       set((s) => ({ checklist: { ...s.checklist, [id]: prev } })) // rollback
       get().toast(String((e as Error).message ?? e), 'error')
     }
+  },
+
+  async sendDare() {
+    /* STUB: backend agent */
+  },
+  async completeDare() {
+    /* STUB: backend agent */
   },
 
   upsertPhotoLocal(p) {
