@@ -45,21 +45,21 @@ export function CoursePoster({
     <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Streckenplan">
       <defs>
         <pattern id="cp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M20 0H0V20" fill="none" stroke="rgba(243,238,228,.05)" strokeWidth="1" />
+          <path d="M20 0H0V20" fill="none" stroke="rgb(var(--paper-rgb) / .06)" strokeWidth="1" />
         </pattern>
         <linearGradient id="cp-route" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6db7ff" />
-          <stop offset="1" stopColor="#ff3d2e" />
+          <stop offset="0" style={{ stopColor: 'var(--color-sky-400)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-race-500)' }} />
         </linearGradient>
       </defs>
       <rect width={W} height={H} fill="url(#cp-grid)" />
       {/* north arrow */}
-      <g transform={`translate(${W - 26} 30)`} fill="none" stroke="rgba(243,238,228,.45)" strokeWidth="1.2">
+      <g transform={`translate(${W - 26} 30)`} fill="none" stroke="rgb(var(--paper-rgb) / .45)" strokeWidth="1.2">
         <path d="M0 10 0 -10M-4 -5 0 -10 4 -5" />
-        <text y="24" textAnchor="middle" fill="rgba(243,238,228,.45)" stroke="none" fontSize="9" fontWeight="700" letterSpacing="1.5">N</text>
+        <text y="24" textAnchor="middle" fill="rgb(var(--paper-rgb) / .45)" stroke="none" fontSize="9" fontWeight="700" letterSpacing="1.5">N</text>
       </g>
       {/* route: glow + line */}
-      <path d={geo.path} fill="none" stroke="#6db7ff" strokeOpacity=".16" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={geo.path} fill="none" stroke="var(--color-sky-400)" strokeOpacity=".16" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
       <path
         d={geo.path}
         fill="none"
@@ -77,12 +77,12 @@ export function CoursePoster({
         const status = statuses?.[st.id]
         const last = i === geo.s.length - 1
         const first = i === 0
-        const fill = status === 'done' ? '#3e9bf7' : status === 'current' ? '#ff3d2e' : last ? '#f3eee4' : '#0a0d13'
-        const text = status === 'done' || status === 'current' ? '#fff' : last ? '#0a0d13' : '#f3eee4'
+        const fill = status === 'done' ? 'var(--color-sky-500)' : status === 'current' ? 'var(--color-race-500)' : last ? 'var(--color-paper)' : 'var(--color-ink-900)'
+        const text = status === 'done' || status === 'current' ? '#fff' : last ? 'var(--color-ink-900)' : 'var(--color-paper)'
         return (
           <g key={st.id} className={animate ? 'stagger' : undefined} style={{ ['--i' as string]: 6 + i }}>
-            {status === 'current' && <circle cx={x} cy={y} r="18" fill="#ff3d2e" opacity=".22" />}
-            <circle cx={x} cy={y} r={last ? 13 : 11} fill={fill} stroke="#f3eee4" strokeWidth="1.6" />
+            {status === 'current' && <circle cx={x} cy={y} r="18" fill="var(--color-race-500)" opacity=".22" />}
+            <circle cx={x} cy={y} r={last ? 13 : 11} fill={fill} stroke="var(--color-paper)" strokeWidth="1.6" />
             <text x={x} y={y + 3.6} textAnchor="middle" fontSize="10.5" fontWeight="800" fill={text} style={{ fontVariantNumeric: 'tabular-nums' }}>
               {last ? '★' : st.order}
             </text>
@@ -94,7 +94,7 @@ export function CoursePoster({
                 fontSize="11"
                 fontWeight="800"
                 letterSpacing="2"
-                fill={first ? '#6db7ff' : '#ff6a55'}
+                fill={first ? 'var(--color-sky-400)' : 'var(--color-race-400)'}
               >
                 {first ? 'START' : 'ZIEL'}
               </text>

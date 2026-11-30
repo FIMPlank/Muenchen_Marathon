@@ -1,9 +1,19 @@
 import { useApp } from '../store/appStore'
-import { krampusStrings, strings, type Lang, type StringKey } from './strings'
+import { krampusStrings, loewenStrings, muenchenStrings, strings, type Lang, type StringKey } from './strings'
 
 export function translate(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
-  const krampus = typeof document !== 'undefined' && document.documentElement.dataset.krampus === '1'
-  let s: string = (krampus ? krampusStrings[lang]?.[key] : undefined) ?? strings[lang][key] ?? strings.de[key] ?? key
+  const ds = typeof document !== 'undefined' ? document.documentElement.dataset : undefined
+  const krampus = ds?.krampus === '1'
+  const muc = ds?.edition === 'muenchen'
+  const loewen = muc && ds?.loewen === '1'
+  // overlay order: Löwen-Modus > München edition > Krampus-Modus (christkindl only) > base
+  let s: string =
+    (loewen ? loewenStrings[lang]?.[key] : undefined) ??
+    (muc ? muenchenStrings[lang]?.[key] : undefined) ??
+    (krampus ? krampusStrings[lang]?.[key] : undefined) ??
+    strings[lang][key] ??
+    strings.de[key] ??
+    key
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }
@@ -11,7 +21,8 @@ export function translate(lang: Lang, key: StringKey, vars?: Record<string, stri
 /** React hook: const t = useT(); t('joinTitle') */
 export function useT() {
   const lang = useApp((s) => s.lang)
-  useApp((s) => s.krampusActive) // re-render when Krampus-Modus toggles
+  useApp((s) => s.krampusActive) // re-render when Krampus-/Löwen-Modus toggles
+  useApp((s) => s.edition) // …or the edition changes
   return (key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars)
 }
 

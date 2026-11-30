@@ -6,6 +6,9 @@ export interface Profile {
   created_at: string
 }
 
+/** The two tours this app can run. Switched group-wide by an admin. */
+export type Edition = 'christkindl' | 'muenchen'
+
 export interface Stop {
   id: number
   order: number
@@ -14,10 +17,15 @@ export interface Stop {
   lat: number
   lng: number
   radius_m: number
+  edition: Edition
 }
 
 /** gluehwein: one per user per stop · treat: any stop, goal = 4 total · checkin: auto/ manual arrival */
-export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin'
+/**
+ * christkindl: gluehwein (1/stop) · treat (goal 4) · checkin
+ * muenchen:    mass (1/stop) · weissbier (2 at ONE stop replace that stop's Maß, once per tour) · brotzeit (goal 3) · checkin
+ */
+export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin' | 'mass' | 'weissbier' | 'brotzeit'
 
 export interface ChecklistEntry {
   id: string // client-generated uuid (optimistic UI)
@@ -26,6 +34,7 @@ export interface ChecklistEntry {
   kind: ChecklistKind
   label: string | null
   created_at: string
+  edition: Edition
 }
 
 export interface LocationRow {
@@ -47,6 +56,7 @@ export interface Photo {
   width: number | null
   height: number | null
   created_at: string
+  edition: Edition
 }
 
 /** Krampus penalty dare: sent by the current Krampus (last place) to another member */
@@ -57,11 +67,18 @@ export interface Dare {
   text: string
   created_at: string
   done_at: string | null
+  edition: Edition
 }
 
 export type Change<T> = { type: 'upsert'; row: T } | { type: 'delete'; key: string }
 
+/** group-wide settings (readable by members) */
+export interface GroupSettings {
+  edition: Edition
+}
+
 export interface Snapshot {
+  settings: GroupSettings
   profiles: Profile[]
   stops: Stop[]
   checklist: ChecklistEntry[]
@@ -79,6 +96,7 @@ export interface SubscribeHandlers {
   locations?: (c: Change<LocationRow>) => void
   photos?: (c: Change<Photo>) => void
   dares?: (c: Change<Dare>) => void
+  settings?: (s: GroupSettings) => void
   status?: (s: 'connected' | 'connecting' | 'disconnected') => void
 }
 
@@ -156,6 +174,12 @@ export interface Backend {
   adminDeleteStop(id: number): Promise<void>
   /** ids in the new route order (must contain every stop id) */
   adminReorderStops(ids: number[]): Promise<void>
+  /** switch the active edition for the whole group (live to all phones) */
+  adminSetEdition(edition: Edition): Promise<void>
+  /** set the join code for an edition (join uses the ACTIVE edition's code) */
+  adminSetGroupCode(edition: Edition, code: string): Promise<void>
+  /** current codes (admin view only) */
+  adminGetGroupCodes(): Promise<Record<Edition, string | null>>
   /** removes a member's profile and ALL their data (entries, location, photo rows + files) */
   adminDeleteMember(userId: string): Promise<void>
 }

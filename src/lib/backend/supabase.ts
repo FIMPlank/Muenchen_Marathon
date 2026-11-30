@@ -10,6 +10,8 @@ import {
   type LocationRow,
   type Photo,
   type Dare,
+  type Edition,
+  type GroupSettings,
   type Profile,
   type Stop,
 } from './types'
@@ -48,7 +50,12 @@ function cachedProfile(uid: string): Profile | null {
   }
 }
 
-const asEntry = (r: Tbl['checklist_entries']['Row']): ChecklistEntry => ({ ...r, kind: r.kind as ChecklistKind })
+const asEntry = (r: Tbl['checklist_entries']['Row']): ChecklistEntry => ({
+  ...r,
+  kind: r.kind as ChecklistKind,
+  edition: r.edition as Edition,
+})
+const asEdition = (e: string | null | undefined): Edition => (e === 'muenchen' ? 'muenchen' : 'christkindl')
 
 export function createSupabaseBackend(): Backend {
   const sb = createClient<Database, typeof SCHEMA>(config.supabaseUrl, config.supabaseAnonKey, {
@@ -58,6 +65,8 @@ export function createSupabaseBackend(): Backend {
   })
 
   let uid: string | null = null
+  /** last known active edition (fetchAll / realtime) – used for rows the backend creates itself */
+  let activeEdition: Edition | null = null
   sb.auth.onAuthStateChange((_evt, session) => {
     uid = session?.user.id ?? null
   })
@@ -68,6 +77,13 @@ export function createSupabaseBackend(): Backend {
     uid = data.session?.user.id ?? null
     if (!uid) throw new BackendError('not_member', 'no session')
     return uid
+  }
+
+  async function currentEdition(): Promise<Edition> {
+    if (activeEdition) return activeEdition
+    const st = await sb.from('settings').select('edition').eq('id', 1).maybeSingle()
+    activeEdition = asEdition(st.data?.edition)
+    return activeEdition
   }
 
   return {
@@ -124,16 +140,21 @@ export function createSupabaseBackend(): Backend {
     },
 
     async fetchAll() {
+      const st = await sb.from('settings').select('*').eq('id', 1).maybeSingle()
+      if (st.error) throw toError(st.error)
+      const edition = asEdition(st.data?.edition)
+      activeEdition = edition
       const [profiles, stops, checklist, locations, photos, dares] = await Promise.all([
         sb.from('profiles').select('*'),
-        sb.from('stops').select('*').order('order'),
-        sb.from('checklist_entries').select('*'),
+        sb.from('stops').select('*').eq('edition', edition).order('order'),
+        sb.from('checklist_entries').select('*').eq('edition', edition),
         sb.from('locations').select('*'),
-        sb.from('photos').select('*').order('created_at', { ascending: false }),
-        sb.from('dares').select('*').order('created_at', { ascending: false }),
+        sb.from('photos').select('*').eq('edition', edition).order('created_at', { ascending: false }),
+        sb.from('dares').select('*').eq('edition', edition).order('created_at', { ascending: false }),
       ])
       for (const r of [profiles, stops, checklist, locations, photos, dares]) if (r.error) throw toError(r.error)
       return {
+        settings: { edition },
         profiles: profiles.data ?? [],
         stops: (stops.data ?? []) as Stop[],
         checklist: (checklist.data ?? []).map(asEntry),
@@ -161,6 +182,12 @@ export function createSupabaseBackend(): Backend {
       h.status?.('connecting')
       const ch = sb
         .channel('cmm-db')
+        .on<Tbl['settings']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'settings' }, (p) => {
+          if (p.eventType === 'DELETE') return
+          const settings: GroupSettings = { edition: asEdition((p.new as Tbl['settings']['Row']).edition) }
+          activeEdition = settings.edition
+          h.settings?.(settings)
+        })
         .on<Tbl['profiles']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'profiles' }, (p) =>
           emit(h.profiles, map(p, 'id', (r) => r)),
         )
@@ -193,7 +220,7 @@ export function createSupabaseBackend(): Backend {
 
     async addChecklistEntry(entry) {
       const user_id = await requireUid()
-      const row = { ...entry, user_id }
+      const row = { ...entry, user_id, edition: entry.edition }
       const { data, error } = await sb
         .from('checklist_entries')
         .upsert(row, { onConflict: 'id', ignoreDuplicates: true })
@@ -206,6 +233,7 @@ export function createSupabaseBackend(): Backend {
             .select('*')
             .eq('user_id', user_id)
             .eq('stop_id', entry.stop_id)
+            .eq('edition', entry.edition)
             .eq('kind', entry.kind)
             .maybeSingle()
           if (existing) return asEntry(existing)
@@ -247,9 +275,10 @@ export function createSupabaseBackend(): Backend {
         cacheControl: '31536000',
       })
       if (up.error) throw toError(up.error)
+      const edition = await currentEdition()
       const { data, error } = await sb
         .from('photos')
-        .upsert({ id, user_id, stop_id, caption, width, height, created_at, storage_path }, { onConflict: 'id' })
+        .upsert({ id, user_id, stop_id, caption, width, height, created_at, storage_path, edition }, { onConflict: 'id' })
         .select()
         .single()
       if (error) throw toError(error)
@@ -292,7 +321,8 @@ export function createSupabaseBackend(): Backend {
     },
     async sendDare({ id, to_user, text }) {
       const from_user = await requireUid()
-      const { data, error } = await sb.from('dares').insert({ id, from_user, to_user, text: text.trim() }).select().single()
+      const edition = await currentEdition()
+      const { data, error } = await sb.from('dares').insert({ id, from_user, to_user, text: text.trim(), edition }).select().single()
       if (error) throw toError(error)
       return data as Dare
     },
@@ -300,6 +330,22 @@ export function createSupabaseBackend(): Backend {
     async completeDare(id) {
       const { error } = await sb.rpc('complete_dare', { p_id: id })
       if (error) throw toError(error)
+    },
+
+    async adminSetEdition(edition) {
+      const { error } = await sb.rpc('admin_set_edition', { p: edition })
+      if (error) throw toError(error)
+      activeEdition = edition
+    },
+    async adminSetGroupCode(edition, code) {
+      const { error } = await sb.rpc('admin_set_group_code', { p_edition: edition, p_code: code })
+      if (error) throw toError(error)
+    },
+    async adminGetGroupCodes() {
+      const { data, error } = await sb.rpc('admin_get_group_codes')
+      if (error) throw toError(error)
+      const j = (data ?? {}) as Record<string, string | null>
+      return { christkindl: j.christkindl ?? null, muenchen: j.muenchen ?? null }
     },
 
     async adminDeleteMember(userId) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Cookie, Flag, MapPin, Wine } from 'lucide-react'
+import { Beer, Check, Cookie, Flag, MapPin, Sandwich, Wine } from 'lucide-react'
 import { useAgo, useT } from '../i18n'
 import { config } from '../config'
 import { useApp, entriesFor, scoreFor, stopStatuses } from '../store/appStore'
@@ -21,6 +21,7 @@ export function GroupScreen() {
   const stops = useApp((s) => s.stops)
   const checklist = useApp((s) => s.checklist)
   const locations = useApp((s) => s.locations)
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const selectStop = useApp((s) => s.selectStop)
   const setTab = useApp((s) => s.setTab)
 
@@ -39,6 +40,13 @@ export function GroupScreen() {
     return list
   }, [profiles, me])
   const bibs = useMemo(() => bibNumbers(people), [people])
+  const DrinkIcon = muc ? Beer : Wine
+  const FoodIcon = muc ? Sandwich : Cookie
+  const foodGoal = muc ? config.brotzeitGoal : config.treatGoal
+  const drinkName = muc ? t('muenchenRuleMass') : t('gluehwein')
+  const foodName = muc ? t('muenchenRuleBrotzeit') : t('treats')
+  const drinkOf = (s: { gluehwein: number; mass: number; weissbier: number }) => (muc ? s.mass + s.weissbier : s.gluehwein)
+  const foodOf = (s: { treats: number; brotzeit: number }) => (muc ? s.brotzeit : s.treats)
 
   const ranked = useMemo<Ranked[]>(() => {
     const rows = people
@@ -56,17 +64,19 @@ export function GroupScreen() {
   }, [people, checklist])
 
   const grid = useMemo(() => {
-    const m: Record<string, { glueh: Set<number>; checkin: Set<number>; treats: number }> = {}
+    const m: Record<string, { glueh: Set<number>; mass: Set<number>; wb: Record<number, number>; checkin: Set<number>; treats: number }> = {}
     for (const p of people) {
       const e = entriesFor(checklist, p.id)
       m[p.id] = {
         glueh: new Set(e.filter((c) => c.kind === 'gluehwein' && c.stop_id != null).map((c) => c.stop_id as number)),
+        mass: new Set(e.filter((c) => c.kind === 'mass' && c.stop_id != null).map((c) => c.stop_id as number)),
+        wb: e.reduce<Record<number, number>>((a, c) => (c.kind === 'weissbier' && c.stop_id != null ? { ...a, [c.stop_id]: (a[c.stop_id] ?? 0) + 1 } : a), {}),
         checkin: new Set(e.filter((c) => c.kind === 'checkin' && c.stop_id != null).map((c) => c.stop_id as number)),
-        treats: e.filter((c) => c.kind === 'treat').length,
+        treats: e.filter((c) => c.kind === (muc ? 'brotzeit' : 'treat')).length,
       }
     }
     return m
-  }, [people, checklist])
+  }, [people, checklist, muc])
 
   const freshness = (userId: string): { text: string; state: 'fresh' | 'stale' | 'none' } => {
     const l = locations[userId]
@@ -98,7 +108,7 @@ export function GroupScreen() {
         <div className="xl:col-span-5">
           <div className="eyebrow mb-10">Podium</div>
           {ranked.length > 0 && <Podium ranked={ranked} bibs={bibs} meId={me?.id} />}
-          <p className="mt-5 border-t border-paper/[0.09] pt-4 font-serif text-[1.02rem] leading-snug text-muted">{t('pointsExplain')}</p>
+          <p className="mt-5 border-t border-paper/[0.09] pt-4 font-serif text-[1.02rem] leading-snug text-muted">{muc ? t('muenchenRulePointsExplain') : t('pointsExplain')}</p>
         </div>
 
         {/* results table */}
@@ -111,11 +121,11 @@ export function GroupScreen() {
                   <th className="w-12 py-3 pl-4 font-[inherit] sm:pl-5">{t('standingsPlace')}</th>
                   <th className="hidden w-16 py-3 font-[inherit] sm:table-cell">{t('standingsBib')}</th>
                   <th className="py-3 font-[inherit]">{t('standingsRunner')}</th>
-                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('gluehwein')}>
-                    <Wine size={15} className="mx-auto" />
+                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={drinkName}>
+                    <DrinkIcon size={15} className="mx-auto" />
                   </th>
-                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('treats')}>
-                    <Cookie size={15} className="mx-auto" />
+                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={foodName}>
+                    <FoodIcon size={15} className="mx-auto" />
                   </th>
                   <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('stageCheckins')}>
                     <MapPin size={15} className="mx-auto" />
@@ -145,15 +155,15 @@ export function GroupScreen() {
                               {kid === r.p.id && <KrampusBadge className="ml-2 align-middle" />}
                             </span>
                             <span className="tnum flex items-center gap-3 text-[0.78rem] text-muted md:hidden">
-                              <span className="flex items-center gap-1"><Wine size={11} /> {r.s.gluehwein}</span>
-                              <span className="flex items-center gap-1"><Cookie size={11} /> {r.s.treats}</span>
+                              <span className="flex items-center gap-1"><DrinkIcon size={11} /> {drinkOf(r.s)}</span>
+                              <span className="flex items-center gap-1"><FoodIcon size={11} /> {foodOf(r.s)}</span>
                               <span className="flex items-center gap-1"><MapPin size={11} /> {r.s.checkins}</span>
                             </span>
                           </span>
                         </span>
                       </td>
-                      <td className="tnum hidden py-3.5 text-center font-semibold md:table-cell">{r.s.gluehwein}</td>
-                      <td className={`tnum hidden py-3.5 text-center font-semibold md:table-cell ${r.s.treats >= config.treatGoal ? 'text-gold-400' : ''}`}>{Math.min(r.s.treats, config.treatGoal)}</td>
+                      <td className="tnum hidden py-3.5 text-center font-semibold md:table-cell">{drinkOf(r.s)}</td>
+                      <td className={`tnum hidden py-3.5 text-center font-semibold md:table-cell ${foodOf(r.s) >= foodGoal ? 'text-gold-400' : ''}`}>{Math.min(foodOf(r.s), foodGoal)}</td>
                       <td className="tnum hidden py-3.5 text-center font-semibold md:table-cell">{r.s.checkins}</td>
                       <td className="py-3.5 pr-4 text-right sm:pr-5">
                         <span className="numeral whitespace-nowrap text-[1.25rem]">{t('points', { n: r.s.points })}</span>
@@ -176,9 +186,15 @@ export function GroupScreen() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-condensed text-[0.7rem] tracking-[0.14em] text-muted">
             <span className="flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-sky-400 text-ink-950"><Wine size={12} strokeWidth={2.6} /></span>
-              {t('gluehwein')}
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-sky-400 text-ink-950"><DrinkIcon size={12} strokeWidth={2.6} /></span>
+              {drinkName}
             </span>
+            {muc && (
+              <span className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center gap-px rounded-md bg-gold-400 text-ink-950"><Beer size={9} strokeWidth={2.8} /><Beer size={9} strokeWidth={2.8} /></span>
+                {t('muenchenRuleWeissbierDone')}
+              </span>
+            )}
             <span className="flex items-center gap-2">
               <span className="flex h-5 w-5 items-center justify-center rounded-md border-[1.5px] border-sky-400/70 text-sky-300"><Check size={12} strokeWidth={3} /></span>
               {t('checkedIn')}
@@ -217,8 +233,8 @@ export function GroupScreen() {
                         </th>
                       )
                     })}
-                    <th className="px-3 py-3 pr-4 text-race-400 sm:pr-5" title={t('treats')}>
-                      <Cookie size={17} className="mx-auto" />
+                    <th className="px-3 py-3 pr-4 text-race-400 sm:pr-5" title={foodName}>
+                      <FoodIcon size={17} className="mx-auto" />
                     </th>
                   </tr>
                 </thead>
@@ -228,7 +244,8 @@ export function GroupScreen() {
                     const g = grid[p.id]
                     const f = freshness(p.id)
                     const treats = g?.treats ?? 0
-                    const rowBg = isMe ? 'bg-[#1b1518]' : 'bg-ink-850'
+                    const goal = foodGoal
+                    const rowBg = 'bg-ink-850'
                     return (
                       <tr key={p.id}>
                         <th scope="row" className={`sticky left-0 z-10 border-t border-paper/[0.07] py-2.5 pl-4 pr-3 text-left font-normal sm:pl-5 ${rowBg}`}>
@@ -248,14 +265,24 @@ export function GroupScreen() {
                           </span>
                         </th>
                         {sortedStops.map((s) => {
-                          const glueh = g?.glueh.has(s.id)
+                          const glueh = muc ? g?.mass.has(s.id) : g?.glueh.has(s.id)
+                          const wbN = muc && !glueh ? (g?.wb[s.id] ?? 0) : 0
                           const ci = g?.checkin.has(s.id)
                           return (
                             <td key={s.id} className={`border-t border-paper/[0.07] px-1 py-2.5 ${isMe ? 'bg-race-500/[0.05]' : ''}`}>
                               {glueh ? (
                                 <span className="mx-auto flex h-10 w-10 animate-pop items-center justify-center rounded-xl bg-sky-400 text-ink-950" aria-label={t('gluehweinDone')}>
-                                  <Wine size={18} strokeWidth={2.4} />
-                                  <span className="sr-only">🍷</span>
+                                  {muc ? <Beer size={18} strokeWidth={2.4} /> : <Wine size={18} strokeWidth={2.4} />}
+                                  <span className="sr-only">{muc ? '🍺' : '🍷'}</span>
+                                </span>
+                              ) : wbN > 0 ? (
+                                <span
+                                  className={`mx-auto flex h-10 w-10 animate-pop items-center justify-center gap-px rounded-xl ${wbN >= 2 ? 'bg-gold-400 text-ink-950' : 'border-[1.5px] border-gold-400/70 text-gold-400'}`}
+                                  aria-label={t('muenchenRuleWeissbierDone')}
+                                >
+                                  <Beer size={14} strokeWidth={2.6} />
+                                  {wbN >= 2 ? <Beer size={14} strokeWidth={2.6} /> : <span className="h-3.5 w-3.5" />}
+                                  <span className="sr-only">🍺</span>
                                 </span>
                               ) : ci ? (
                                 <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-sky-400/70 text-sky-300" aria-label={t('checkedIn')}>
@@ -271,12 +298,12 @@ export function GroupScreen() {
                         })}
                         <td className={`border-t border-paper/[0.07] px-3 py-2.5 pr-4 sm:pr-5 ${isMe ? 'bg-race-500/[0.05]' : ''}`}>
                           <div className="flex flex-col items-center gap-1.5">
-                            <span className={`numeral text-[0.95rem] ${treats >= config.treatGoal ? 'text-gold-400' : 'text-paper-dim'}`}>
-                              {Math.min(treats, config.treatGoal)}/{config.treatGoal}
+                            <span className={`numeral text-[0.95rem] ${treats >= goal ? 'text-gold-400' : 'text-paper-dim'}`}>
+                              {Math.min(treats, goal)}/{goal}
                             </span>
                             <span className="flex gap-0.5">
-                              {Array.from({ length: config.treatGoal }, (_, i) => (
-                                <span key={i} className={`h-1 w-2 rounded-full ${i < treats ? (treats >= config.treatGoal ? 'bg-gold-400' : 'bg-race-500') : 'bg-paper/10'}`} />
+                              {Array.from({ length: goal }, (_, i) => (
+                                <span key={i} className={`h-1 w-2 rounded-full ${i < treats ? (treats >= goal ? 'bg-gold-400' : 'bg-race-500') : 'bg-paper/10'}`} />
                               ))}
                             </span>
                           </div>

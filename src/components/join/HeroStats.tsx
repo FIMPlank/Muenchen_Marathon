@@ -1,5 +1,6 @@
 import { useT } from '../../i18n'
-import { SEED_STOPS } from '../../data/stops'
+import { SEED_BREWERIES, SEED_STOPS } from '../../data/stops'
+import { useApp } from '../../store/appStore'
 import { config } from '../../config'
 import { courseKm, formatKm } from '../../lib/brand'
 import { Stat } from '../ui/Stat'
@@ -7,11 +8,13 @@ import { Stat } from '../ui/Stat'
 /** 2×2 (phone) / 4-up (wide) race facts separated by hairlines. */
 export function HeroStats({ className = '' }: { className?: string }) {
   const t = useT()
-  const km = courseKm(SEED_STOPS)
+  const muc = useApp((s) => s.edition) === 'muenchen'
+  const stops = muc ? SEED_BREWERIES : SEED_STOPS
+  const km = courseKm(stops)
   const stats = [
-    { value: SEED_STOPS.length - 1, label: t('joinStatCheckpoints'), tone: 'paper' as const },
+    { value: stops.length - 1 + (muc ? 1 : 0), label: t('joinStatCheckpoints'), tone: 'paper' as const },
     { value: `~${formatKm(km, 0)}`, label: t('joinStatKm'), tone: 'sky' as const },
-    { value: config.treatGoal, label: t('joinStatTreats'), tone: 'paper' as const },
+    { value: muc ? 3 : config.treatGoal, label: t('joinStatTreats'), tone: 'paper' as const },
     { value: 1, label: t('joinStatFinish'), tone: 'race' as const },
   ]
   return (

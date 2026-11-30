@@ -13,4 +13,5 @@ export const config = {
   /** markers older than this fade out */
   staleAfterMs: 10 * 60_000,
   treatGoal: 4,
+  brotzeitGoal: 3,
 }

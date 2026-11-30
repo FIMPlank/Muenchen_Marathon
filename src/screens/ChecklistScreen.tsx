@@ -7,6 +7,7 @@ import { distanceM } from '../lib/geo'
 import { courseKm, formatKm } from '../lib/brand'
 import { ProgressBar } from '../components/ProgressBar'
 import { SplitRow, splitOf } from '../components/checklist/SplitRow'
+import { WeissbierJoker } from '../components/checklist/WeissbierJoker'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { Stat } from '../components/ui/Stat'
 import { CoursePoster } from '../components/brand/CoursePoster'
@@ -20,7 +21,10 @@ export function ChecklistScreen() {
   const checklist = useApp((s) => s.checklist)
   const myPosition = useApp((s) => s.myPosition)
   const toggleGluehwein = useApp((s) => s.toggleGluehwein)
-  const addTreat = useApp((s) => s.addTreat)
+  const edition = useApp((s) => s.edition)
+  const muc = edition === 'muenchen'
+  const addTreat = useApp((s) => (s.edition === 'muenchen' ? s.addBrotzeit : s.addTreat))
+  const toggleMass = useApp((s) => s.toggleMass)
   const removeEntry = useApp((s) => s.removeEntry)
   const selectStop = useApp((s) => s.selectStop)
   const setTab = useApp((s) => s.setTab)
@@ -32,13 +36,19 @@ export function ChecklistScreen() {
 
   const gluehweinStops = new Set(mine.filter((c) => c.kind === 'gluehwein').map((c) => c.stop_id))
   const checkinStops = new Set(mine.filter((c) => c.kind === 'checkin').map((c) => c.stop_id))
-  const treats = mine.filter((c) => c.kind === 'treat').sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const foodKind = muc ? 'brotzeit' : 'treat'
+  const goal = muc ? config.brotzeitGoal : config.treatGoal
+  const massStops = new Set(mine.filter((c) => c.kind === 'mass').map((c) => c.stop_id))
+  const weissbierCount: Record<number, number> = {}
+  for (const c of mine) if (c.kind === 'weissbier' && c.stop_id != null) weissbierCount[c.stop_id] = (weissbierCount[c.stop_id] ?? 0) + 1
+  const drinkStops = muc ? new Set([...massStops, ...Object.keys(weissbierCount).filter((k) => weissbierCount[Number(k)] >= 2).map(Number)]) : gluehweinStops
+  const treats = mine.filter((c) => c.kind === foodKind).sort((a, b) => b.created_at.localeCompare(a.created_at))
 
   // split = first time I logged anything (check-in / Glühwein) at that checkpoint
   const splits = useMemo(() => {
     const m: Record<number, string> = {}
     for (const c of mine) {
-      if (c.kind === 'treat' || c.stop_id == null) continue
+      if (c.kind === 'treat' || c.kind === 'brotzeit' || c.stop_id == null) continue
       if (!m[c.stop_id] || c.created_at < m[c.stop_id]) m[c.stop_id] = c.created_at
     }
     return m
@@ -68,8 +78,9 @@ export function ChecklistScreen() {
   const [label, setLabel] = useState('')
   const treatStopId = stopChoice === 'auto' ? defaultStopId : stopChoice === 'none' ? null : Number(stopChoice)
 
+  const foodName = muc ? t('muenchenRuleBrotzeit') : t('treats')
   const stopName = (id: number | null) => (id == null ? null : (sorted.find((s) => s.id === id)?.name ?? null))
-  const presets = t('treatPresets').split(',').map((p) => p.trim()).filter(Boolean)
+  const presets = t(muc ? 'muenchenRuleBrotzeitPresets' : 'treatPresets').split(',').map((p) => p.trim()).filter(Boolean)
 
   const submitTreat = (text: string) => {
     const v = text.trim()
@@ -81,15 +92,15 @@ export function ChecklistScreen() {
 
   const removeTreat = (e: ChecklistEntry) => {
     removeEntry(e.id)
-    toast(t('checklistTreatRemoved', { label: e.label ?? t('treats') }), 'info', {
+    toast(t('checklistTreatRemoved', { label: e.label ?? foodName }), 'info', {
       action: { label: t('undo'), run: () => addTreat(e.label ?? '', e.stop_id) },
       ttl: 6000,
     })
   }
 
   if (!me) return null
-  const treatCount = Math.min(treats.length, config.treatGoal)
-  const fuelDone = treatCount >= config.treatGoal
+  const treatCount = Math.min(treats.length, goal)
+  const fuelDone = treatCount >= goal
 
   return (
     <section className="px-4 pb-12 pt-3 sm:px-6 xl:grid xl:grid-cols-12 xl:gap-14 lg:pt-6 [&>*]:min-w-0">
@@ -100,8 +111,8 @@ export function ChecklistScreen() {
         <div className="lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:items-center lg:gap-10 xl:block">
         <div>
         <div className="stagger mt-8 grid grid-cols-3 border-y border-paper/[0.09] lg:mt-0 xl:mt-8" style={{ ['--i' as string]: 1 }}>
-          <Stat value={gluehweinStops.size} of={sorted.length} label={t('gluehwein')} tone="race" className="py-5 pr-3" />
-          <Stat value={treatCount} of={config.treatGoal} label={t('treats')} tone={fuelDone ? 'gold' : 'paper'} className="border-l border-paper/[0.09] py-5 pl-4 pr-3" />
+          <Stat value={drinkStops.size} of={sorted.length} label={muc ? t('muenchenRuleMass') : t('gluehwein')} tone="race" className="py-5 pr-3" />
+          <Stat value={treatCount} of={goal} label={foodName} tone={fuelDone ? 'gold' : 'paper'} className="border-l border-paper/[0.09] py-5 pl-4 pr-3" />
           <Stat value={checkinStops.size} of={sorted.length} label={t('stageCheckins')} tone="sky" className="border-l border-paper/[0.09] py-5 pl-4" />
         </div>
 
@@ -144,7 +155,9 @@ export function ChecklistScreen() {
                 stop={s}
                 status={statuses[s.id]}
                 isFinish={i === sorted.length - 1}
-                has={gluehweinStops.has(s.id)}
+                has={drinkStops.has(s.id)}
+                mass={muc}
+                extra={muc ? <WeissbierJoker stopId={s.id} /> : undefined}
                 checked={checkinStops.has(s.id)}
                 split={splitOf(splits[s.id])}
                 onOpen={() => {
@@ -153,7 +166,8 @@ export function ChecklistScreen() {
                 }}
                 onToggle={() => {
                   navigator.vibrate?.(12)
-                  toggleGluehwein(s.id)
+                  if (muc) toggleMass(s.id)
+                  else toggleGluehwein(s.id)
                 }}
               />
             ))}
@@ -164,20 +178,20 @@ export function ChecklistScreen() {
         <div className="stagger" style={{ ['--i' as string]: 3 }}>
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
-              <div className="eyebrow">{t('treats')}</div>
-              <h2 className="mt-2 font-display text-[1.9rem]">{t('stageFuel')}</h2>
+              <div className="eyebrow">{foodName}</div>
+              <h2 className="mt-2 font-display text-[1.9rem]">{muc ? t('muenchenRuleBrotzeit') : t('stageFuel')}</h2>
             </div>
             {fuelDone ? (
               <span className="flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1.5 font-condensed text-[0.7rem] tracking-[0.14em] text-ink-950">
                 <Trophy size={14} strokeWidth={2.5} /> {t('stageFuelDone')}
               </span>
             ) : (
-              <p className="hidden max-w-[15rem] text-right font-serif text-[1.05rem] leading-tight text-muted sm:block">{t('stageFuelLead')}</p>
+              <p className="hidden max-w-[15rem] text-right font-serif text-[1.05rem] leading-tight text-muted sm:block">{muc ? t('muenchenRuleBrotzeitLead') : t('stageFuelLead')}</p>
             )}
           </div>
 
           <div className="surface-raised space-y-5 p-5 sm:p-6">
-            <ProgressBar value={treatCount} max={config.treatGoal} colour="race" label={t('treatsProgress', { n: treats.length, goal: config.treatGoal })} testId="treats-progress" />
+            <ProgressBar value={treatCount} max={goal} colour="race" label={muc ? t('muenchenRuleBrotzeitProgress', { n: treats.length, goal }) : t('treatsProgress', { n: treats.length, goal })} testId="treats-progress" />
 
             <div className="-mx-5 fade-x sm:-mx-6">
               <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-1 sm:flex-wrap sm:px-6">
@@ -234,9 +248,9 @@ export function ChecklistScreen() {
               <ul className="divide-y divide-paper/[0.07] border-t border-paper/[0.07]">
                 {treats.map((e, i) => (
                   <li key={e.id} className="flex animate-fade-in items-center gap-4 py-3">
-                    <span className={`numeral w-8 shrink-0 text-[1.5rem] ${treats.length - i <= config.treatGoal ? 'text-race-500' : 'text-faint'}`}>{String(treats.length - i).padStart(2, '0')}</span>
+                    <span className={`numeral w-8 shrink-0 text-[1.5rem] ${treats.length - i <= goal ? 'text-race-500' : 'text-faint'}`}>{String(treats.length - i).padStart(2, '0')}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[1.04rem] font-semibold">{e.label ?? t('treats')}</span>
+                      <span className="block truncate text-[1.04rem] font-semibold">{e.label ?? foodName}</span>
                       <span className="block truncate font-serif text-[0.98rem] text-muted">
                         {e.stop_id != null ? t('treatAtStop', { stop: stopName(e.stop_id) ?? '' }) : t('treatNoStop')}
                       </span>
@@ -248,7 +262,7 @@ export function ChecklistScreen() {
                 ))}
               </ul>
             ) : (
-              <p className="border-t border-paper/[0.07] pt-4 font-serif text-[1.1rem] text-muted">{t('stageEmptyTreats')}</p>
+              <p className="border-t border-paper/[0.07] pt-4 font-serif text-[1.1rem] text-muted">{muc ? t('muenchenRuleBrotzeitEmpty') : t('stageEmptyTreats')}</p>
             )}
           </div>
         </div>

@@ -7,6 +7,7 @@ import { Avatar } from '../Avatar'
 import { DARE_PRESETS } from '../../lib/krampus'
 import { bibNumbers, formatBib } from '../../lib/brand'
 import { useDareSheet } from './useKrampusRole'
+import { LOEWEN_DARE_PRESETS } from '../loewen/dares'
 
 /** Krampus picks a victim + a punishment and sends it */
 export function DareSheet() {
@@ -24,7 +25,9 @@ export function DareSheet() {
   const [busy, setBusy] = useState(false)
   const bibs = useMemo(() => bibNumbers(profiles), [profiles])
   const others = Object.values(profiles).filter((p) => p.id !== me?.id)
-  const presets = DARE_PRESETS[lang] ?? DARE_PRESETS.de
+  const muc = useApp((s) => s.edition) === 'muenchen'
+  const bank = muc ? LOEWEN_DARE_PRESETS : DARE_PRESETS
+  const presets = bank[lang] ?? bank.de
   const text = custom.trim() || (preset != null ? presets[preset] : '')
 
   const send = async () => {

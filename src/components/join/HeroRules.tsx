@@ -1,15 +1,23 @@
 import { useT } from '../../i18n'
 import { SEED_STOPS } from '../../data/stops'
+import { useApp } from '../../store/appStore'
 
 /** "Reglement": three numbered race rules, editorial serif list. */
 export function HeroRules({ className = '' }: { className?: string }) {
   const t = useT()
+  const muc = useApp((s) => s.edition) === 'muenchen'
   const finish = [...SEED_STOPS].sort((a, b) => b.order - a.order)[0]
-  const rules = [
-    { k: t('gluehwein'), v: t('gluehweinHint') },
-    { k: t('treats'), v: t('treatPresets').split(',').slice(0, 4).join(' · ') + ' …' },
-    { k: t('joinStatFinish'), v: `${finish.name.replace('ZIEL: ', '')}, ${finish.subtitle}` },
-  ]
+  const rules = muc
+    ? [
+        { k: t('gluehwein'), v: t('gluehweinHint') },
+        { k: t('muenchenJokerTitle'), v: t('muenchenJokerHint') },
+        { k: t('treats'), v: t('treatPresets').split(',').slice(0, 4).join(' · ') + ' …' },
+      ]
+    : [
+        { k: t('gluehwein'), v: t('gluehweinHint') },
+        { k: t('treats'), v: t('treatPresets').split(',').slice(0, 4).join(' · ') + ' …' },
+        { k: t('joinStatFinish'), v: `${finish.name.replace('ZIEL: ', '')}, ${finish.subtitle}` },
+      ]
   return (
     <ol className={`space-y-0 ${className}`}>
       {rules.map((r, i) => (

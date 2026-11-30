@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Camera, Check, Clock3, MapPin, Navigation, Plus, Wine, X } from 'lucide-react'
+import { Beer, Camera, Check, Clock3, MapPin, Navigation, Plus, Wine, X } from 'lucide-react'
 import { BottomSheet } from './BottomSheet'
+import { WeissbierJoker } from './checklist/WeissbierJoker'
 import { Avatar } from './Avatar'
 import { NavChooser } from './map/NavChooser'
 import { useT } from '../i18n'
@@ -23,7 +24,9 @@ export function StopSheet() {
   const selectStop = useApp((s) => s.selectStop)
   const toggleGluehwein = useApp((s) => s.toggleGluehwein)
   const checkIn = useApp((s) => s.checkIn)
-  const addTreat = useApp((s) => s.addTreat)
+  const muc = useApp((s) => s.edition) === 'muenchen'
+  const toggleMass = useApp((s) => s.toggleMass)
+  const addTreat = useApp((s) => (s.edition === 'muenchen' ? s.addBrotzeit : s.addTreat))
   const removeEntry = useApp((s) => s.removeEntry)
   const setTab = useApp((s) => s.setTab)
   const [navOpen, setNavOpen] = useState(false)
@@ -35,9 +38,9 @@ export function StopSheet() {
 
   const here = useMemo(() => Object.values(checklist).filter((c) => c.stop_id === stopId), [checklist, stopId])
   const mine = here.filter((c) => c.user_id === me?.id)
-  const myGluehwein = mine.find((c) => c.kind === 'gluehwein')
+  const myGluehwein = mine.find((c) => c.kind === (muc ? 'mass' : 'gluehwein'))
   const myCheckin = mine.find((c) => c.kind === 'checkin')
-  const myTreats = mine.filter((c) => c.kind === 'treat')
+  const myTreats = mine.filter((c) => c.kind === (muc ? 'brotzeit' : 'treat'))
   const visitors = useMemo(() => {
     const ids = [...new Set(here.map((c) => c.user_id))]
     return ids.map((id) => profiles[id]).filter(Boolean) as Profile[]
@@ -50,7 +53,8 @@ export function StopSheet() {
   if (!stop) return null
   const st = status[stop.id]
   const isFinish = stop.order === Math.max(...stops.map((s) => s.order))
-  const presets = t('treatPresets').split(',')
+  const presets = t(muc ? 'muenchenRuleBrotzeitPresets' : 'treatPresets').split(',')
+  const foodName = muc ? t('muenchenRuleBrotzeit') : t('treats')
   const statusLabel = st === 'done' ? t('stopDone') : st === 'current' ? t('stopCurrent') : t('stopUpcoming')
   const statusTone = st === 'done' ? 'text-sky-300' : st === 'current' ? 'text-race-400' : 'text-muted'
   const dist = myPos ? distanceM(myPos, stop) : null
@@ -58,7 +62,8 @@ export function StopSheet() {
 
   const toggle = () => {
     navigator.vibrate?.(12)
-    toggleGluehwein(stop.id)
+    if (muc) toggleMass(stop.id)
+    else toggleGluehwein(stop.id)
   }
 
   return (
@@ -89,7 +94,7 @@ export function StopSheet() {
 
           {/* hero: Verpflegung / Glühwein */}
           <button
-            data-testid="stop-gluehwein-toggle"
+            data-testid={muc ? 'stop-mass-toggle' : 'stop-gluehwein-toggle'}
             aria-pressed={!!myGluehwein}
             onClick={toggle}
             className={`pressable relative flex min-h-[108px] w-full items-center gap-4 overflow-hidden rounded-[1.4rem] px-5 text-left ${
@@ -97,12 +102,12 @@ export function StopSheet() {
             }`}
           >
             <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${myGluehwein ? 'bg-ink-950/10' : 'bg-race-500 text-white'}`}>
-              <Wine size={28} strokeWidth={2} />
+              {muc ? <Beer size={28} strokeWidth={2} /> : <Wine size={28} strokeWidth={2} />}
             </span>
             <span className="min-w-0 flex-1">
               <span className={`eyebrow block !tracking-[0.18em] ${myGluehwein ? '!text-ink-700' : '!text-race-400'}`}>{t('mapRefreshment')}</span>
-              <span className="mt-1.5 block font-display text-[1.3rem]">{t('gluehwein')}</span>
-              <span className={`mt-1 block font-serif text-[0.98rem] leading-snug ${myGluehwein ? 'text-ink-700' : 'text-muted'}`}>{t('gluehweinHint')}</span>
+              <span className="mt-1.5 block font-display text-[1.3rem]">{muc ? t('muenchenRuleMass') : t('gluehwein')}</span>
+              <span className={`mt-1 block font-serif text-[0.98rem] leading-snug ${myGluehwein ? 'text-ink-700' : 'text-muted'}`}>{muc ? t('muenchenRuleMassHint') : t('gluehweinHint')}</span>
             </span>
             <span
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
@@ -112,6 +117,12 @@ export function StopSheet() {
               {myGluehwein && <Check size={24} strokeWidth={3} />}
             </span>
           </button>
+
+          {muc && (
+            <div className="rounded-2xl border border-paper/10 px-4 py-3">
+              <WeissbierJoker stopId={stop.id} compact />
+            </div>
+          )}
 
           {/* check-in split */}
           {myCheckin ? (
@@ -132,12 +143,12 @@ export function StopSheet() {
 
           {/* treats */}
           <section>
-            <Label>{t('treats')}</Label>
+            <Label>{foodName}</Label>
             {myTreats.length > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
                 {myTreats.map((c) => (
                   <button key={c.id} className="chip chip-on animate-pop" onClick={() => removeEntry(c.id)} aria-label={`${t('remove')}: ${c.label ?? ''}`}>
-                    {c.label ?? t('treats')} <X size={15} strokeWidth={2.6} className="opacity-60" />
+                    {c.label ?? foodName} <X size={15} strokeWidth={2.6} className="opacity-60" />
                   </button>
                 ))}
               </div>
