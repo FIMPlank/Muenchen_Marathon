@@ -3,60 +3,65 @@ import { useApp } from '../../store/appStore'
 import { usePhotoUrl } from '../../hooks/usePhotoUrl'
 import { isPendingPhoto } from '../../lib/uploadQueue'
 import type { Photo } from '../../lib/backend/types'
+import { clock, formatBib } from '../../lib/brand'
 import { Avatar } from '../Avatar'
 
-/** One gallery tile: image, author badge, stop badge, frosted spinner while uploading. */
-export function PhotoTile({ photo, onClick, hero = false }: { photo: Photo; onClick: () => void; hero?: boolean }) {
+/**
+ * Gallery tile: full-bleed photo, credit line (avatar · bib · time) on a bottom scrim,
+ * caption in serif on feature tiles, frosted spinner while uploading.
+ */
+export function PhotoTile({ photo, onClick, bib, feature = false, className = '' }: { photo: Photo; onClick: () => void; bib?: number; feature?: boolean; className?: string }) {
   const url = usePhotoUrl(photo)
   const author = useApp((s) => s.profiles[photo.user_id])
-  const stop = useApp((s) => s.stops.find((x) => x.id === photo.stop_id))
   const pending = isPendingPhoto(photo)
   return (
     <button
       onClick={onClick}
       data-testid="photo-thumb"
-      className={`pressable group relative block aspect-square overflow-hidden rounded-2xl bg-night-800 ring-1 ring-white/10 ${hero ? 'col-span-2 row-span-2' : ''}`}
+      className={`group relative block h-full w-full overflow-hidden rounded-xl bg-ink-800 text-left ring-1 ring-paper/[0.08] transition-[transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:ring-paper/25 active:scale-[0.985] ${className}`}
     >
       {url ? (
-        <img src={url} alt={photo.caption ?? ''} loading="lazy" decoding="async" className="h-full w-full animate-fade-in object-cover transition duration-500 group-active:scale-105" />
+        <img
+          src={url}
+          alt={photo.caption ?? ''}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full animate-fade-in object-cover transition-transform duration-[900ms] ease-[var(--ease-out-expo)] group-hover:scale-[1.045]"
+        />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-fog">
-          <ImageIcon size={hero ? 34 : 22} />
+        <span className="absolute inset-0 flex items-center justify-center text-faint">
+          <ImageIcon size={feature ? 34 : 22} />
         </span>
       )}
-      {/* legibility gradient */}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/60 to-transparent" />
-      {stop && (
-        <span className="tnum absolute right-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border border-white/20 bg-night-950/55 px-1.5 text-[0.7rem] font-bold text-gold-200 backdrop-blur-md">
-          {stop.order}
-        </span>
-      )}
-      {author && (
-        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1.5">
-          <Avatar profile={author} size={hero ? 30 : 22} />
-          {hero && <span className="text-[0.85rem] font-semibold text-white drop-shadow">{author.display_name}</span>}
-        </span>
-      )}
-      {hero && photo.caption && (
-        <span className="pointer-events-none absolute inset-x-3 bottom-11 line-clamp-2 text-left font-display text-[1.05rem] italic leading-snug text-white drop-shadow-[0_1px_6px_rgba(0,0,0,.7)]">
+      <span className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/90 via-ink-950/35 to-transparent ${feature ? 'h-1/2' : 'h-3/5'}`} />
+      {feature && photo.caption && (
+        <span className="pointer-events-none absolute inset-x-4 bottom-[3.4rem] line-clamp-2 font-serif text-[clamp(1.15rem,2.2vw,1.6rem)] leading-[1.1] text-paper drop-shadow-[0_2px_10px_rgba(0,0,0,.7)]">
           “{photo.caption}”
         </span>
       )}
+      <span className={`absolute inset-x-0 bottom-0 flex items-center gap-2 ${feature ? 'p-3.5' : 'p-2'}`}>
+        {author && <Avatar profile={author} size={feature ? 28 : 20} />}
+        <span className={`min-w-0 truncate font-condensed tracking-[0.1em] text-paper ${feature ? 'text-[0.78rem]' : 'text-[0.62rem]'}`}>
+          {feature && author ? <>{author.display_name} · </> : null}
+          <span className="text-paper-dim">#{formatBib(bib)}</span>
+        </span>
+        <span className={`numeral ml-auto shrink-0 text-paper-dim ${feature ? 'text-[0.82rem]' : 'text-[0.66rem]'}`}>{clock(photo.created_at)}</span>
+      </span>
       {pending && (
-        <span className="absolute inset-0 flex items-center justify-center bg-night-950/35 backdrop-blur-[3px]">
-          <Spinner size={hero ? 44 : 30} />
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-950/45 backdrop-blur-[4px]">
+          <Spinner size={feature ? 40 : 26} />
         </span>
       )}
     </button>
   )
 }
 
-/** circular gold spinner */
-export function Spinner({ size = 24 }: { size?: number }) {
+/** race-red arc spinner */
+export function Spinner({ size = 24, className = '' }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" className="animate-spin" aria-hidden>
-      <circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="2.5" />
-      <path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5" fill="none" stroke="#f0c460" strokeWidth="2.5" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" className={`animate-spin ${className}`} aria-hidden>
+      <circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(243,238,228,.18)" strokeWidth="2.5" />
+      <path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5" fill="none" stroke="#ff3d2e" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   )
 }

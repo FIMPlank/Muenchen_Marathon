@@ -1,24 +1,16 @@
-import { Camera, Map, Users, Wine, type LucideIcon } from 'lucide-react'
 import { useT } from '../i18n'
-import { useApp, type Tab } from '../store/appStore'
-import type { StringKey } from '../i18n/strings'
+import { useApp } from '../store/appStore'
+import { NAV } from './nav'
 
-const TABS: { id: Tab; icon: LucideIcon; label: StringKey }[] = [
-  { id: 'map', icon: Map, label: 'tabMap' },
-  { id: 'checklist', icon: Wine, label: 'tabChecklist' },
-  { id: 'group', icon: Users, label: 'tabGroup' },
-  { id: 'photos', icon: Camera, label: 'tabPhotos' },
-]
-
-/** Floating glass dock. Active tab = gold pill. */
+/** Mobile bottom dock. Active tab: race-red marker + paper label. */
 export function TabBar() {
   const t = useT()
   const tab = useApp((s) => s.tab)
   const setTab = useApp((s) => s.setTab)
   return (
-    <nav className="relative z-[1000] px-3 pt-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }}>
-      <div className="glass-strong mx-auto grid max-w-md grid-cols-4 gap-1 rounded-[1.6rem] p-1.5">
-        {TABS.map((x) => {
+    <nav className="relative z-[1000] px-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }} aria-label="Navigation">
+      <div className="chrome mx-auto grid max-w-md grid-cols-5 rounded-[1.4rem] p-1">
+        {NAV.map((x) => {
           const active = tab === x.id
           const Icon = x.icon
           return (
@@ -30,13 +22,11 @@ export function TabBar() {
               }}
               aria-current={active ? 'page' : undefined}
               data-testid={`tab-${x.id}`}
-              className={`pressable relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[0.72rem] font-semibold tracking-wide ${
-                active ? 'text-night-950' : 'text-mist'
-              }`}
-              style={active ? { background: 'var(--gold-gradient)', boxShadow: '0 10px 24px -12px rgba(224,169,58,.9), inset 0 1px 0 rgba(255,255,255,.55)' } : undefined}
+              className={`pressable relative flex h-[62px] flex-col items-center justify-center gap-1.5 rounded-[1.1rem] ${active ? 'bg-paper/[0.07] text-paper' : 'text-faint'}`}
             >
-              <Icon size={24} strokeWidth={active ? 2.4 : 1.9} />
-              {t(x.label)}
+              <span className={`absolute top-1.5 h-[3px] rounded-full bg-race-500 transition-all duration-300 ${active ? 'w-6 opacity-100' : 'w-0 opacity-0'}`} aria-hidden />
+              <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
+              <span className="max-w-full truncate px-0.5 font-condensed text-[0.64rem] tracking-[0.05em]">{t(x.label)}</span>
             </button>
           )
         })}

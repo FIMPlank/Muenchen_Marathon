@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Cookie, Crown, Flag, MapPin, Trophy, Wine } from 'lucide-react'
+import { Check, Cookie, Flag, MapPin, Wine } from 'lucide-react'
 import { useAgo, useT } from '../i18n'
 import { config } from '../config'
 import { useApp, entriesFor, scoreFor, stopStatuses } from '../store/appStore'
 import { Avatar } from '../components/Avatar'
-import type { Profile } from '../lib/backend/types'
+import { SectionHeader } from '../components/ui/SectionHeader'
+import { Podium, type Ranked } from '../components/group/Podium'
+import { bibNumbers, formatBib } from '../lib/brand'
 
-type Ranked = { p: Profile; s: ReturnType<typeof scoreFor>; rank: number }
-
+/** WERTUNG: official results sheet — podium, results table, checkpoint matrix. */
 export function GroupScreen() {
   const t = useT()
   const ago = useAgo()
@@ -33,6 +34,7 @@ export function GroupScreen() {
     if (me && !profiles[me.id]) list.push(me)
     return list
   }, [profiles, me])
+  const bibs = useMemo(() => bibNumbers(people), [people])
 
   const ranked = useMemo<Ranked[]>(() => {
     const rows = people
@@ -68,183 +70,88 @@ export function GroupScreen() {
     const stale = now - new Date(l.updated_at).getTime() > config.staleAfterMs
     return { text: ago(l.updated_at, now), state: stale ? 'stale' : 'fresh' }
   }
-
-  const podium = ranked.slice(0, 3)
-  const rest = ranked.slice(3)
-  // visual order: 2nd · 1st · 3rd
-  const podiumOrder = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium
+  const dot = (s: 'fresh' | 'stale' | 'none') => (s === 'fresh' ? 'bg-sky-400' : s === 'stale' ? 'bg-gold-400' : 'bg-faint')
 
   return (
-    <section className="space-y-5 px-4 pb-6">
-      <header className="flex items-end justify-between gap-3 px-1 pt-2">
-        <div>
-          <div className="eyebrow">{t('members', { n: people.length })}</div>
-          <h1 className="font-display text-[2rem] font-semibold leading-tight">{t('leaderboard')}</h1>
-        </div>
-        <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-gold-400/12 text-gold-300 ring-1 ring-gold-400/25">
-          <Trophy size={22} />
-        </span>
-      </header>
-
-      {/* podium + ranking */}
-      <div className="card ring-gold relative overflow-hidden !px-3 !pb-4 !pt-6" data-testid="leaderboard">
-        <div className="pointer-events-none absolute left-1/2 top-[-90px] h-56 w-56 -translate-x-1/2 rounded-full bg-gold-400/15 blur-3xl" />
-        <div className="relative flex items-end justify-center gap-2">
-          {podiumOrder.map((r) => (
-            <PodiumSpot key={r.p.id} r={r} isMe={r.p.id === me?.id} />
-          ))}
-        </div>
-
-        {rest.length > 0 && (
-          <ol className="relative mt-4 space-y-1.5">
-            {rest.map((r) => {
-              const isMe = r.p.id === me?.id
-              return (
-                <li
-                  key={r.p.id}
-                  className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${isMe ? 'bg-gold-400/10 ring-1 ring-gold-400/35' : 'bg-white/[0.03]'}`}
-                >
-                  <span className="tnum w-6 text-center text-[0.95rem] font-bold text-fog">{r.rank}</span>
-                  <Avatar profile={r.p} size={38} ring={isMe} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate font-semibold ${isMe ? 'text-gold-200' : ''}`}>
-                      {r.p.display_name}
-                      {isMe && <span className="font-normal text-gold-300/80"> · {t('you')}</span>}
-                    </span>
-                    <Stats s={r.s} />
-                  </span>
-                  <span className="tnum shrink-0 font-display text-[1.15rem] font-semibold text-gold-300">{t('points', { n: r.s.points })}</span>
-                </li>
-              )
-            })}
-          </ol>
-        )}
-        <p className="relative mt-4 px-1 text-center text-[0.78rem] text-balance text-fog">{t('pointsExplain')}</p>
-      </div>
-
-      {/* who did what */}
-      <div className="card !bg-none !bg-[#0e1630] !px-0 !pb-3">
-        <div className="mb-3 px-4">
-          <h2 className="font-display text-[1.35rem] font-semibold leading-tight">{t('groupGrid')}</h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] font-medium text-fog">
-            <span className="flex items-center gap-1.5">
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[6px]" style={{ background: 'var(--gold-gradient)' }}>
-                <Wine size={11} className="text-night-950" strokeWidth={3} />
-              </span>
-              {t('gluehwein')}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[6px] border border-pine-400/70 bg-pine-500/10">
-                <Check size={11} className="text-pine-300" strokeWidth={3} />
-              </span>
-              {t('checkedIn')}
-            </span>
+    <section className="px-4 pb-12 pt-3 sm:px-6 lg:pt-6">
+      <SectionHeader
+        as="h1"
+        index="03"
+        kicker={t('standingsKicker')}
+        title={t('standingsTitle').replace('Ergebnisliste', 'Ergebnis\u00ADliste')}
+        lead={t('standingsLead')}
+        className="stagger"
+        right={
+          <div className="text-right">
+            <div className="numeral text-[2.6rem] sm:text-[3.4rem]">{String(people.length).padStart(2, '0')}</div>
+            <div className="eyebrow mt-1">{t('members', { n: people.length }).replace(/^\d+\s*/, '')}</div>
           </div>
+        }
+      />
+
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 xl:grid-cols-12 xl:gap-14">
+        {/* podium */}
+        <div className="xl:col-span-5">
+          <div className="eyebrow mb-10">Podium</div>
+          {ranked.length > 0 && <Podium ranked={ranked} bibs={bibs} meId={me?.id} />}
+          <p className="mt-5 border-t border-paper/[0.09] pt-4 font-serif text-[1.02rem] leading-snug text-muted">{t('pointsExplain')}</p>
         </div>
 
-        <div className="fade-x">
-          <div className="no-scrollbar overflow-x-auto overscroll-x-contain" data-testid="group-grid">
-            <table className="border-separate border-spacing-0 text-center">
+        {/* results table */}
+        <div className="stagger xl:col-span-7" style={{ ['--i' as string]: 3 }}>
+          <div className="eyebrow mb-4">{t('leaderboard')}</div>
+          <div className="surface-raised overflow-hidden" data-testid="leaderboard">
+            <table className="w-full border-collapse text-left">
               <thead>
-                <tr>
-                  <th className="sticky left-0 z-10 min-w-[8.5rem] bg-[#0e1630] pl-4 shadow-[8px_0_12px_-10px_rgba(0,0,0,.9)]" />
-                  {sortedStops.map((s, i) => {
-                    const isFinish = i === sortedStops.length - 1
-                    const current = myStatuses[s.id] === 'current'
-                    return (
-                      <th key={s.id} className="px-[3px] pb-2">
-                        <button
-                          onClick={() => {
-                            selectStop(s.id)
-                            setTab('map')
-                          }}
-                          title={s.name}
-                          aria-label={t('stopNumber', { n: s.order }) + ' – ' + s.name}
-                          className={`pressable tnum flex h-10 w-10 items-center justify-center rounded-full text-[0.9rem] font-bold ${
-                            current ? 'text-night-950' : 'border border-white/12 bg-white/[0.04] text-mist'
-                          }`}
-                          style={current ? { background: 'var(--gold-gradient)', boxShadow: '0 6px 16px -6px rgba(240,196,96,.8)' } : undefined}
-                        >
-                          {isFinish ? <Flag size={15} strokeWidth={2.4} /> : s.order}
-                        </button>
-                      </th>
-                    )
-                  })}
-                  <th className="px-3 pb-2 text-berry-300" title={t('treats')}>
-                    <Cookie size={18} className="mx-auto" />
+                <tr className="font-condensed text-[0.66rem] tracking-[0.18em] text-faint">
+                  <th className="w-12 py-3 pl-4 font-[inherit] sm:pl-5">{t('standingsPlace')}</th>
+                  <th className="hidden w-16 py-3 font-[inherit] sm:table-cell">{t('standingsBib')}</th>
+                  <th className="py-3 font-[inherit]">{t('standingsRunner')}</th>
+                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('gluehwein')}>
+                    <Wine size={15} className="mx-auto" />
                   </th>
+                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('treats')}>
+                    <Cookie size={15} className="mx-auto" />
+                  </th>
+                  <th className="hidden w-12 py-3 text-center font-[inherit] md:table-cell" title={t('stageCheckins')}>
+                    <MapPin size={15} className="mx-auto" />
+                  </th>
+                  <th className="w-24 py-3 pr-4 text-right font-[inherit] sm:pr-5">{t('standingsPoints')}</th>
                 </tr>
               </thead>
               <tbody>
-                {ranked.map(({ p }) => {
-                  const isMe = p.id === me?.id
-                  const g = grid[p.id]
-                  const f = freshness(p.id)
-                  const treats = g?.treats ?? 0
+                {ranked.map((r) => {
+                  const isMe = r.p.id === me?.id
                   return (
-                    <tr key={p.id}>
-                      <th
-                        scope="row"
-                        className={`sticky left-0 z-10 border-t border-white/[0.06] py-2 pl-4 pr-2 text-left shadow-[8px_0_12px_-10px_rgba(0,0,0,.9)] ${isMe ? 'bg-[#1a1d2a]' : 'bg-[#0e1630]'}`}
-                      >
-                        {isMe && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full" style={{ background: 'var(--gold-gradient)' }} />}
-                        <span className="flex items-center gap-2.5">
-                          <span className="relative">
-                            <Avatar profile={p} size={34} faded={f.state === 'stale'} />
-                            <span
-                              className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0e1630] ${
-                                f.state === 'fresh' ? 'bg-pine-400' : f.state === 'stale' ? 'bg-gold-400' : 'bg-fog'
-                              }`}
-                            />
-                          </span>
+                    <tr key={r.p.id} className={`border-t border-paper/[0.07] ${isMe ? 'bg-race-500/[0.08]' : ''}`}>
+                      <td className="relative py-3.5 pl-4 sm:pl-5">
+                        {isMe && <span className="absolute inset-y-0 left-0 w-[3px] bg-race-500" aria-hidden />}
+                        <span className={`numeral text-[1.6rem] ${r.rank === 1 ? 'text-gold-400' : r.rank <= 3 ? 'text-paper' : 'text-paper/45'}`}>{r.rank}</span>
+                      </td>
+                      <td className="hidden py-3.5 sm:table-cell">
+                        <span className="tnum font-condensed text-[0.86rem] tracking-[0.08em] text-paper-dim">{formatBib(bibs[r.p.id])}</span>
+                      </td>
+                      <td className="py-3.5 pr-2">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <Avatar profile={r.p} size={36} ring={isMe} />
                           <span className="min-w-0">
-                            <span className={`block max-w-[5.5rem] truncate text-[0.95rem] font-semibold ${isMe ? 'text-gold-200' : ''}`}>{p.display_name}</span>
-                            {f.text && (
-                              <span className={`flex items-center gap-0.5 whitespace-nowrap text-[0.7rem] ${f.state === 'stale' ? 'text-gold-300' : 'text-fog'}`}>
-                                <MapPin size={10} /> {f.text}
-                              </span>
-                            )}
+                            <span className="block truncate font-semibold">
+                              {r.p.display_name}
+                              {isMe && <span className="ml-2 font-condensed text-[0.62rem] tracking-[0.16em] text-race-400">{t('you')}</span>}
+                            </span>
+                            <span className="tnum flex items-center gap-3 text-[0.78rem] text-muted md:hidden">
+                              <span className="flex items-center gap-1"><Wine size={11} /> {r.s.gluehwein}</span>
+                              <span className="flex items-center gap-1"><Cookie size={11} /> {r.s.treats}</span>
+                              <span className="flex items-center gap-1"><MapPin size={11} /> {r.s.checkins}</span>
+                            </span>
                           </span>
                         </span>
-                      </th>
-                      {sortedStops.map((s) => {
-                        const glueh = g?.glueh.has(s.id)
-                        const ci = g?.checkin.has(s.id)
-                        return (
-                          <td key={s.id} className={`border-t border-white/[0.06] px-[3px] py-2 ${isMe ? 'bg-gold-400/[0.04]' : ''}`}>
-                            {glueh ? (
-                              <span
-                                className="mx-auto flex h-10 w-10 animate-pop items-center justify-center rounded-xl text-night-950 shadow-[0_6px_14px_-6px_rgba(240,196,96,.8)]"
-                                style={{ background: 'var(--gold-gradient)' }}
-                                aria-label={t('gluehweinDone')}
-                              >
-                                <Wine size={18} strokeWidth={2.4} />
-                                <span className="sr-only">🍷</span>
-                              </span>
-                            ) : ci ? (
-                              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-pine-400/60 bg-pine-500/10 text-pine-300" aria-label={t('checkedIn')}>
-                                <Check size={18} strokeWidth={2.8} />
-                              </span>
-                            ) : (
-                              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.025]" aria-label="–">
-                                <span className="h-1 w-1 rounded-full bg-white/20" />
-                              </span>
-                            )}
-                          </td>
-                        )
-                      })}
-                      <td className={`border-t border-white/[0.06] px-3 py-2 ${isMe ? 'bg-gold-400/[0.04]' : ''}`}>
-                        <div className="flex flex-col items-center gap-1">
-                          <span className={`tnum text-[0.85rem] font-bold ${treats >= config.treatGoal ? 'text-gold-300' : 'text-mist'}`}>
-                            {treats}/{config.treatGoal}
-                          </span>
-                          <span className="block h-1 w-9 overflow-hidden rounded-full bg-white/10">
-                            <span
-                              className="block h-full rounded-full"
-                              style={{ width: `${Math.min(100, (treats / config.treatGoal) * 100)}%`, background: 'var(--gold-gradient)' }}
-                            />
-                          </span>
-                        </div>
+                      </td>
+                      <td className="tnum hidden py-3.5 text-center font-semibold md:table-cell">{r.s.gluehwein}</td>
+                      <td className={`tnum hidden py-3.5 text-center font-semibold md:table-cell ${r.s.treats >= config.treatGoal ? 'text-gold-400' : ''}`}>{Math.min(r.s.treats, config.treatGoal)}</td>
+                      <td className="tnum hidden py-3.5 text-center font-semibold md:table-cell">{r.s.checkins}</td>
+                      <td className="py-3.5 pr-4 text-right sm:pr-5">
+                        <span className="numeral whitespace-nowrap text-[1.25rem]">{t('points', { n: r.s.points })}</span>
                       </td>
                     </tr>
                   )
@@ -254,54 +161,130 @@ export function GroupScreen() {
           </div>
         </div>
       </div>
+
+      {/* checkpoint matrix */}
+      <div className="stagger mt-14" style={{ ['--i' as string]: 4 }}>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <div className="eyebrow">{t('groupGrid')}</div>
+            <h2 className="mt-2 font-display text-[1.9rem]">{t('standingsMatrix')}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-condensed text-[0.7rem] tracking-[0.14em] text-muted">
+            <span className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-sky-400 text-ink-950"><Wine size={12} strokeWidth={2.6} /></span>
+              {t('gluehwein')}
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md border-[1.5px] border-sky-400/70 text-sky-300"><Check size={12} strokeWidth={3} /></span>
+              {t('checkedIn')}
+            </span>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-[1.25rem] border border-paper/[0.09] bg-ink-850">
+          <div className="fade-x md:[mask-image:none] md:[-webkit-mask-image:none]">
+            <div className="no-scrollbar overflow-x-auto overscroll-x-contain" data-testid="group-grid">
+              <table className="w-full min-w-max border-separate border-spacing-0 text-center">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 z-10 min-w-[9.5rem] bg-ink-850 py-3 pl-4 text-left font-condensed text-[0.66rem] font-normal tracking-[0.18em] text-faint sm:min-w-[12rem] sm:pl-5">
+                      {t('standingsRunner')}
+                    </th>
+                    {sortedStops.map((s, i) => {
+                      const isFinish = i === sortedStops.length - 1
+                      const current = myStatuses[s.id] === 'current'
+                      return (
+                        <th key={s.id} className="px-1 py-3 md:w-[7.5%]">
+                          <button
+                            onClick={() => {
+                              selectStop(s.id)
+                              setTab('map')
+                            }}
+                            title={s.name}
+                            aria-label={t('stopNumber', { n: s.order }) + ' – ' + s.name}
+                            className={`pressable mx-auto flex h-11 w-11 flex-col items-center justify-center rounded-xl leading-none ${
+                              current ? 'bg-race-500 text-white' : 'text-paper-dim hover:bg-paper/[0.06]'
+                            }`}
+                          >
+                            <span className={`font-condensed text-[0.5rem] tracking-[0.16em] ${current ? 'text-white/80' : 'text-faint'}`}>{isFinish ? t('finish') : t('stageCp')}</span>
+                            {isFinish ? <Flag size={15} strokeWidth={2.4} className="mt-0.5" /> : <span className="numeral mt-0.5 text-[1.05rem]">{String(s.order).padStart(2, '0')}</span>}
+                          </button>
+                        </th>
+                      )
+                    })}
+                    <th className="px-3 py-3 pr-4 text-race-400 sm:pr-5" title={t('treats')}>
+                      <Cookie size={17} className="mx-auto" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ranked.map(({ p }) => {
+                    const isMe = p.id === me?.id
+                    const g = grid[p.id]
+                    const f = freshness(p.id)
+                    const treats = g?.treats ?? 0
+                    const rowBg = isMe ? 'bg-[#1b1518]' : 'bg-ink-850'
+                    return (
+                      <tr key={p.id}>
+                        <th scope="row" className={`sticky left-0 z-10 border-t border-paper/[0.07] py-2.5 pl-4 pr-3 text-left font-normal sm:pl-5 ${rowBg}`}>
+                          {isMe && <span className="absolute inset-y-0 left-0 w-[3px] bg-race-500" aria-hidden />}
+                          <span className="flex items-center gap-2.5">
+                            <span className="relative shrink-0">
+                              <Avatar profile={p} size={34} faded={f.state === 'stale'} />
+                              <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-ink-850 ${dot(f.state)}`} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block max-w-[6rem] truncate text-[0.95rem] font-semibold sm:max-w-[8rem]">{p.display_name}</span>
+                              <span className={`flex items-center gap-1 whitespace-nowrap text-[0.72rem] ${f.state === 'stale' ? 'text-gold-400' : 'text-faint'}`}>
+                                <span className="tnum font-condensed tracking-[0.08em]">#{formatBib(bibs[p.id])}</span>
+                                {f.text && <>· {f.text}</>}
+                              </span>
+                            </span>
+                          </span>
+                        </th>
+                        {sortedStops.map((s) => {
+                          const glueh = g?.glueh.has(s.id)
+                          const ci = g?.checkin.has(s.id)
+                          return (
+                            <td key={s.id} className={`border-t border-paper/[0.07] px-1 py-2.5 ${isMe ? 'bg-race-500/[0.05]' : ''}`}>
+                              {glueh ? (
+                                <span className="mx-auto flex h-10 w-10 animate-pop items-center justify-center rounded-xl bg-sky-400 text-ink-950" aria-label={t('gluehweinDone')}>
+                                  <Wine size={18} strokeWidth={2.4} />
+                                  <span className="sr-only">🍷</span>
+                                </span>
+                              ) : ci ? (
+                                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-sky-400/70 text-sky-300" aria-label={t('checkedIn')}>
+                                  <Check size={18} strokeWidth={2.8} />
+                                </span>
+                              ) : (
+                                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-paper/[0.025]" aria-label="–">
+                                  <span className="h-1 w-1 rounded-full bg-paper/20" />
+                                </span>
+                              )}
+                            </td>
+                          )
+                        })}
+                        <td className={`border-t border-paper/[0.07] px-3 py-2.5 pr-4 sm:pr-5 ${isMe ? 'bg-race-500/[0.05]' : ''}`}>
+                          <div className="flex flex-col items-center gap-1.5">
+                            <span className={`numeral text-[0.95rem] ${treats >= config.treatGoal ? 'text-gold-400' : 'text-paper-dim'}`}>
+                              {Math.min(treats, config.treatGoal)}/{config.treatGoal}
+                            </span>
+                            <span className="flex gap-0.5">
+                              {Array.from({ length: config.treatGoal }, (_, i) => (
+                                <span key={i} className={`h-1 w-2 rounded-full ${i < treats ? (treats >= config.treatGoal ? 'bg-gold-400' : 'bg-race-500') : 'bg-paper/10'}`} />
+                              ))}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
-  )
-}
-
-function Stats({ s }: { s: Ranked['s'] }) {
-  return (
-    <span className="tnum flex items-center gap-2.5 text-[0.78rem] text-fog">
-      <span className="flex items-center gap-1">
-        <Wine size={12} /> {s.gluehwein}
-      </span>
-      <span className="flex items-center gap-1">
-        <Cookie size={12} /> {s.treats}
-      </span>
-      <span className="flex items-center gap-1">
-        <MapPin size={12} /> {s.checkins}
-      </span>
-    </span>
-  )
-}
-
-function PodiumSpot({ r, isMe }: { r: Ranked; isMe: boolean }) {
-  const t = useT()
-  const first = r.rank === 1
-  const height = r.rank === 1 ? 'h-[5.5rem]' : r.rank === 2 ? 'h-16' : 'h-12'
-  const avatar = first ? 72 : 56
-  const plinth =
-    r.rank === 1
-      ? 'linear-gradient(180deg, rgba(240,196,96,.35), rgba(240,196,96,.06))'
-      : r.rank === 2
-        ? 'linear-gradient(180deg, rgba(200,210,235,.22), rgba(200,210,235,.04))'
-        : 'linear-gradient(180deg, rgba(205,127,50,.25), rgba(205,127,50,.04))'
-  return (
-    <div className="flex w-[31%] max-w-[8.5rem] flex-col items-center">
-      <div className="relative mb-2">
-        {first && <Crown size={26} className="absolute -top-6 left-1/2 -translate-x-1/2 text-gold-300 drop-shadow-[0_2px_8px_rgba(240,196,96,.7)]" fill="currentColor" />}
-        <Avatar profile={r.p} size={avatar} ring={first || isMe} />
-      </div>
-      <div className={`w-full truncate text-center text-[0.95rem] font-semibold ${isMe ? 'text-gold-200' : ''}`}>
-        {r.p.display_name}
-        {isMe && <span className="text-[0.8rem] font-normal text-gold-300/80"> · {t('you')}</span>}
-      </div>
-      <div className={`tnum font-display font-semibold ${first ? 'text-gold-gradient text-[1.45rem]' : 'text-[1.15rem] text-snow'}`}>{t('points', { n: r.s.points })}</div>
-      <div
-        className={`mt-2 flex w-full ${height} items-start justify-center rounded-t-2xl border border-b-0 border-white/10 pt-2`}
-        style={{ background: plinth }}
-      >
-        <span className={`tnum font-display text-[1.6rem] font-semibold ${first ? 'text-gold-200' : 'text-white/60'}`}>{r.rank}</span>
-      </div>
-    </div>
   )
 }

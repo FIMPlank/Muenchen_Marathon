@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Camera, Check, Cookie, Footprints, MapPin, Navigation, Plus, Users, Wine, X } from 'lucide-react'
+import { Camera, Check, Clock3, MapPin, Navigation, Plus, Wine, X } from 'lucide-react'
 import { BottomSheet } from './BottomSheet'
 import { Avatar } from './Avatar'
 import { NavChooser } from './map/NavChooser'
 import { useT } from '../i18n'
 import { stopStatuses, useApp } from '../store/appStore'
 import { distanceM, formatDistance } from '../lib/geo'
+import { bibNumbers, clock, formatBib } from '../lib/brand'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import type { Photo, Profile } from '../lib/backend/types'
 
+/** Checkpoint detail: editorial header, hero Verpflegung (Glühwein) toggle, check-in split, treats, runners, photos. */
 export function StopSheet() {
   const t = useT()
   const stopId = useApp((s) => s.selectedStopId)
@@ -29,6 +31,7 @@ export function StopSheet() {
 
   const stop = stops.find((s) => s.id === stopId) ?? null
   const status = useMemo(() => stopStatuses(stops, checklist, me?.id), [stops, checklist, me?.id])
+  const bibs = useMemo(() => bibNumbers(profiles), [profiles])
 
   const here = useMemo(() => Object.values(checklist).filter((c) => c.stop_id === stopId), [checklist, stopId])
   const mine = here.filter((c) => c.user_id === me?.id)
@@ -49,8 +52,9 @@ export function StopSheet() {
   const isFinish = stop.order === Math.max(...stops.map((s) => s.order))
   const presets = t('treatPresets').split(',')
   const statusLabel = st === 'done' ? t('stopDone') : st === 'current' ? t('stopCurrent') : t('stopUpcoming')
-  const statusTone = st === 'done' ? 'text-pine-300' : st === 'current' ? 'text-gold-300' : 'text-mist'
+  const statusTone = st === 'done' ? 'text-sky-300' : st === 'current' ? 'text-race-400' : 'text-muted'
   const dist = myPos ? distanceM(myPos, stop) : null
+  const num = String(stop.order).padStart(2, '0')
 
   const toggle = () => {
     navigator.vibrate?.(12)
@@ -64,79 +68,73 @@ export function StopSheet() {
         onClose={() => selectStop(null)}
         testId="stop-sheet"
         eyebrow={
-          <span className="flex items-center gap-2">
-            <span>{isFinish ? t('finish') : t('stopNumber', { n: stop.order })}</span>
-            <span className="h-1 w-1 rounded-full bg-gold-300/60" />
+          <span className="flex items-center gap-2 text-muted">
+            <span>{isFinish ? t('mapFinish') : `${t('mapCheckpoint')} ${num}`}</span>
+            <span className="h-1 w-1 rounded-full bg-paper/30" />
             <span className={statusTone}>{statusLabel}</span>
           </span>
         }
-        title={<span className="block truncate">{stop.name}</span>}
+        title={<span className="block">{stop.name}</span>}
       >
-        <div className="flex flex-col gap-5 pb-2">
-          {/* meta */}
-          <div className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.95rem] text-mist">
-            {stop.subtitle && (
-              <span className="flex items-center gap-1.5">
-                <MapPin size={16} className="text-gold-300" /> {stop.subtitle}
-              </span>
-            )}
-            {dist != null && (
-              <span className="tnum flex items-center gap-1.5">
-                <Footprints size={16} className="text-gold-300" /> {formatDistance(dist)} · {t('minutesShort', { n: Math.max(1, Math.round(dist / 80)) })}
-              </span>
-            )}
+        <div className="flex flex-col gap-6 pb-2">
+          {/* lead + race stats */}
+          <div>
+            {stop.subtitle && <p className="pt-0.5 font-serif text-[1.2rem] leading-snug text-paper-dim">{stop.subtitle}</p>}
+            <div className="mt-4 grid grid-cols-3 divide-x divide-paper/10 border-y border-paper/10 py-3">
+              <Fact label={t('mapCheckpoint')} value={isFinish ? '★' : num} />
+              <Fact label={t('mapDistance')} value={dist != null ? formatDistance(dist) : '—'} />
+              <Fact label={t('mapWalk')} value={dist != null ? t('minutesShort', { n: Math.max(1, Math.round(dist / 80)) }) : '—'} />
+            </div>
           </div>
 
-          {/* hero: Glühwein toggle */}
+          {/* hero: Verpflegung / Glühwein */}
           <button
             data-testid="stop-gluehwein-toggle"
             aria-pressed={!!myGluehwein}
             onClick={toggle}
-            className={`pressable relative flex min-h-[96px] w-full items-center gap-4 overflow-hidden rounded-[1.6rem] px-5 text-left ${
-              myGluehwein ? 'text-[#04170d]' : 'glass ring-gold'
+            className={`pressable relative flex min-h-[108px] w-full items-center gap-4 overflow-hidden rounded-[1.4rem] px-5 text-left ${
+              myGluehwein ? 'bg-sky-400 text-ink-950 shadow-[0_20px_40px_-20px_rgba(62,155,247,.9)]' : 'surface-raised ring-accent'
             }`}
-            style={myGluehwein ? { background: 'var(--pine-gradient)', boxShadow: '0 1px 0 rgba(255,255,255,.4) inset, 0 18px 36px -16px rgba(47,181,116,.8)' } : undefined}
           >
-            {!myGluehwein && <span className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gold-400/10 blur-2xl" />}
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${myGluehwein ? 'bg-white/30' : 'text-night-950'}`}
-              style={myGluehwein ? undefined : { background: 'var(--gold-gradient)', boxShadow: '0 10px 24px -10px rgba(224,169,58,.8)' }}
-            >
-              <Wine size={28} strokeWidth={2.2} />
+            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${myGluehwein ? 'bg-ink-950/10' : 'bg-race-500 text-white'}`}>
+              <Wine size={28} strokeWidth={2} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-[1.45rem] font-semibold leading-tight">{t('gluehwein')}</span>
-              <span className={`block text-[0.88rem] ${myGluehwein ? 'text-[#063a22]' : 'text-mist'}`}>{t('gluehweinHint')}</span>
+              <span className={`eyebrow block !tracking-[0.18em] ${myGluehwein ? '!text-ink-700' : '!text-race-400'}`}>{t('mapRefreshment')}</span>
+              <span className="mt-1.5 block font-display text-[1.3rem]">{t('gluehwein')}</span>
+              <span className={`mt-1 block font-serif text-[0.98rem] leading-snug ${myGluehwein ? 'text-ink-700' : 'text-muted'}`}>{t('gluehweinHint')}</span>
             </span>
             <span
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                myGluehwein ? 'animate-pop bg-white text-pine-600 shadow-lg' : 'border-2 border-dashed border-white/30'
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
+                myGluehwein ? 'animate-pop bg-ink-950 text-sky-300' : 'border-2 border-dashed border-paper/30'
               }`}
             >
-              {myGluehwein && <Check size={24} strokeWidth={3.2} />}
+              {myGluehwein && <Check size={24} strokeWidth={3} />}
             </span>
           </button>
 
-          {/* check-in */}
+          {/* check-in split */}
           {myCheckin ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-pine-400/25 bg-pine-500/10 px-4 py-3 text-pine-300">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-pine-500/20">
-                <MapPin size={18} strokeWidth={2.4} />
+            <div className="flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-sky-500/10 px-4 py-3.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-400 text-ink-950">
+                <Check size={18} strokeWidth={3} />
               </span>
-              <span className="flex-1 font-semibold">{t('checkedIn')}</span>
-              <Check size={20} strokeWidth={2.8} />
+              <span className="flex-1 font-condensed text-[0.95rem] tracking-[0.08em] text-sky-200">{t('checkedIn')}</span>
+              <span className="numeral flex items-center gap-1.5 text-[1.3rem] text-sky-300">
+                <Clock3 size={16} strokeWidth={2.4} /> {clock(myCheckin.created_at)}
+              </span>
             </div>
           ) : (
-            <button className="btn-ghost w-full" onClick={() => checkIn(stop.id)} data-testid="stop-checkin">
-              <MapPin size={20} className="text-gold-300" /> {t('checkInManually')}
+            <button className="btn-outline w-full" onClick={() => checkIn(stop.id)} data-testid="stop-checkin">
+              <MapPin size={19} className="text-sky-400" /> {t('checkInManually')}
             </button>
           )}
 
           {/* treats */}
           <section>
-            <SectionTitle icon={<Cookie size={18} />} label={t('treats')} />
+            <Label>{t('treats')}</Label>
             {myTreats.length > 0 && (
-              <div className="mb-2.5 flex flex-wrap gap-2">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {myTreats.map((c) => (
                   <button key={c.id} className="chip chip-on animate-pop" onClick={() => removeEntry(c.id)} aria-label={`${t('remove')}: ${c.label ?? ''}`}>
                     {c.label ?? t('treats')} <X size={15} strokeWidth={2.6} className="opacity-60" />
@@ -144,10 +142,10 @@ export function StopSheet() {
                 ))}
               </div>
             )}
-            <div className="no-scrollbar fade-x -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+            <div className="no-scrollbar fade-x -mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
               {presets.map((p) => (
                 <button key={p} className="chip shrink-0" onClick={() => addTreat(p, stop.id)}>
-                  <Plus size={15} strokeWidth={2.6} className="text-gold-300" /> {p}
+                  <Plus size={15} strokeWidth={2.6} className="text-race-400" /> {p}
                 </button>
               ))}
             </div>
@@ -161,38 +159,37 @@ export function StopSheet() {
               }}
             >
               <input className="input flex-1" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={t('treatLabelPlaceholder')} maxLength={40} enterKeyHint="done" />
-              <button className="btn-gold !px-5" type="submit" disabled={!custom.trim()} aria-label={t('add')}>
+              <button className={`${custom.trim() ? 'btn-paper' : 'btn-outline'} !w-14 !px-0`} type="submit" disabled={!custom.trim()} aria-label={t('add')}>
                 <Plus size={22} strokeWidth={2.6} />
               </button>
             </form>
           </section>
 
-          {/* who was here */}
+          {/* runners who passed here */}
           {visitors.length > 0 && (
             <section>
-              <SectionTitle icon={<Users size={18} />} label={t('whoWasHere')} />
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-3">
-                  {visitors.slice(0, 6).map((p) => (
-                    <Avatar key={p.id} profile={p} size={44} ring={p.id === me?.id} />
-                  ))}
-                </div>
-                <span className="min-w-0 flex-1 truncate text-[0.92rem] text-mist">
-                  {visitors.map((p) => (p.id === me?.id ? t('you') : p.display_name)).join(', ')}
-                </span>
+              <Label>{t('whoWasHere')}</Label>
+              <div className="flex flex-wrap gap-2">
+                {visitors.map((p) => (
+                  <span key={p.id} className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 ${p.id === me?.id ? 'bg-paper text-ink-950' : 'bg-paper/[0.06]'}`}>
+                    <Avatar profile={p} size={30} />
+                    <span className={`numeral text-[0.82rem] ${p.id === me?.id ? 'text-race-600' : 'text-faint'}`}>{formatBib(bibs[p.id])}</span>
+                    <span className="font-condensed text-[0.85rem] tracking-[0.06em]">{p.id === me?.id ? t('you') : p.display_name}</span>
+                  </span>
+                ))}
               </div>
             </section>
           )}
 
           {/* photos */}
           <section>
-            <SectionTitle icon={<Camera size={18} />} label={t('stopPhotos')} />
+            <Label>{t('stopPhotos')}</Label>
             {stopPhotos.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-2xl border border-dashed border-white/12 px-4 py-4 text-mist">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-400/10 text-gold-300">
-                  <Camera size={20} />
+              <div className="flex items-center gap-3 rounded-2xl border border-dashed border-paper/15 px-4 py-4">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-paper/5 text-muted">
+                  <Camera size={19} />
                 </span>
-                <span className="text-[0.95rem]">{t('noPhotosHere')}</span>
+                <span className="font-serif text-[1.05rem] text-muted">{t('noPhotosHere')}</span>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -210,8 +207,8 @@ export function StopSheet() {
             )}
           </section>
 
-          <button className="btn-gold !min-h-16 w-full text-[1.15rem]" onClick={() => setNavOpen(true)}>
-            <Navigation size={22} strokeWidth={2.4} /> {t('navigateNext')}
+          <button className="btn-primary !min-h-16 w-full" onClick={() => setNavOpen(true)}>
+            <Navigation size={20} strokeWidth={2.4} /> {t('navigateNext')}
           </button>
         </div>
       </BottomSheet>
@@ -220,11 +217,20 @@ export function StopSheet() {
   )
 }
 
-function SectionTitle({ icon, label }: { icon: React.ReactNode; label: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <h3 className="mb-2.5 flex items-center gap-2 text-[1.05rem] font-semibold">
-      <span className="text-gold-300">{icon}</span>
-      {label}
+    <div className="px-3 first:pl-0 last:pr-0">
+      <div className="numeral truncate text-[1.45rem]">{value}</div>
+      <div className="eyebrow mt-1.5 truncate !text-[0.62rem]">{label}</div>
+    </div>
+  )
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mb-3 flex items-center gap-3">
+      <span className="eyebrow">{children}</span>
+      <span className="h-px flex-1 bg-paper/10" />
     </h3>
   )
 }
@@ -232,11 +238,11 @@ function SectionTitle({ icon, label }: { icon: React.ReactNode; label: string })
 function Thumb({ photo, onClick }: { photo: Photo; onClick: () => void }) {
   const url = usePhotoUrl(photo)
   return (
-    <button onClick={onClick} className="pressable aspect-square overflow-hidden rounded-2xl border border-white/10 bg-night-800 shadow-lg">
+    <button onClick={onClick} className="pressable aspect-square overflow-hidden rounded-xl bg-ink-800">
       {url ? (
         <img src={url} alt={photo.caption ?? ''} className="h-full w-full object-cover" loading="lazy" />
       ) : (
-        <span className="flex h-full items-center justify-center text-fog">
+        <span className="flex h-full items-center justify-center text-faint">
           <Camera size={22} />
         </span>
       )}

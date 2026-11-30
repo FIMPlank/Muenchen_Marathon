@@ -1,46 +1,35 @@
-/** Thin, refined progress bar. Gold gradient fill; shimmers once complete. */
+/** Segmented race progress: one pip per unit (≤ 12), else a continuous bar. */
 export function ProgressBar({
   value,
   max,
   label,
-  colour = 'gold',
+  colour = 'race',
   testId,
 }: {
   value: number
   max: number
   label?: string
-  colour?: 'gold' | 'red' | 'green'
+  colour?: 'race' | 'sky' | 'gold'
   testId?: string
 }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
   const done = value >= max && max > 0
-  const fill = colour === 'red' ? 'var(--wine-gradient)' : colour === 'green' ? 'var(--pine-gradient)' : 'var(--gold-gradient)'
+  const fill = done ? 'bg-gold-400' : colour === 'sky' ? 'bg-sky-400' : colour === 'gold' ? 'bg-gold-400' : 'bg-race-500'
+  const v = Math.min(value, max)
   return (
     <div data-testid={testId}>
-      {label && (
-        <div className="mb-2 flex items-baseline justify-between text-[0.95rem] font-semibold text-mist">
-          <span className="tnum">{label}</span>
-        </div>
-      )}
-      <div
-        className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]"
-        role="progressbar"
-        aria-valuenow={value}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-label={label}
-      >
-        <div
-          className="relative h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-expo)]"
-          style={{ width: `${pct}%`, background: fill, boxShadow: pct > 0 ? '0 0 12px rgba(240,196,96,.45)' : undefined }}
-        >
-          {done && (
-            <div
-              className="absolute inset-0 animate-shimmer rounded-full"
-              style={{ backgroundImage: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%)', backgroundSize: '200% 100%' }}
-            />
-          )}
-        </div>
+      {label && <div className="tnum mb-2.5 font-condensed text-[0.82rem] tracking-[0.12em] text-paper-dim">{label}</div>}
+      <div className="flex gap-1.5" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+        {max <= 12 ? (
+          Array.from({ length: max }, (_, i) => (
+            <span key={i} className="relative h-2 flex-1 overflow-hidden rounded-full bg-paper/[0.08]">
+              <span className={`absolute inset-0 origin-left rounded-full transition-transform duration-500 ease-[var(--ease-out-expo)] ${fill}`} style={{ transform: `scaleX(${i < v ? 1 : 0})`, transitionDelay: `${i * 50}ms` }} />
+            </span>
+          ))
+        ) : (
+          <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-paper/[0.08]">
+            <span className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ${fill}`} style={{ width: `${max ? (v / max) * 100 : 0}%` }} />
+          </span>
+        )}
       </div>
     </div>
   )

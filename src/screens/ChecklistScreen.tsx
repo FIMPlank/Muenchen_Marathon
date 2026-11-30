@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronRight, Cookie, Flag, MapPin, Plus, Sparkles, Wine, X } from 'lucide-react'
+import { ChevronDown, Cookie, MapPin, Plus, Trophy, X } from 'lucide-react'
 import { useT } from '../i18n'
 import { config } from '../config'
-import { useApp, entriesFor, stopStatuses, type StopStatus } from '../store/appStore'
+import { useApp, entriesFor, stopStatuses } from '../store/appStore'
 import { distanceM } from '../lib/geo'
+import { courseKm, formatKm } from '../lib/brand'
 import { ProgressBar } from '../components/ProgressBar'
-import { ProgressRing } from '../components/checklist/ProgressRing'
+import { SplitRow, splitOf } from '../components/checklist/SplitRow'
+import { SectionHeader } from '../components/ui/SectionHeader'
+import { Stat } from '../components/ui/Stat'
+import { CoursePoster } from '../components/brand/CoursePoster'
 import type { ChecklistEntry, Stop } from '../lib/backend/types'
 
+/** ETAPPEN: personal race passport — stats, split sheet, fuel (treats). */
 export function ChecklistScreen() {
   const t = useT()
   const me = useApp((s) => s.me)
@@ -28,6 +33,23 @@ export function ChecklistScreen() {
   const gluehweinStops = new Set(mine.filter((c) => c.kind === 'gluehwein').map((c) => c.stop_id))
   const checkinStops = new Set(mine.filter((c) => c.kind === 'checkin').map((c) => c.stop_id))
   const treats = mine.filter((c) => c.kind === 'treat').sort((a, b) => b.created_at.localeCompare(a.created_at))
+
+  // split = first time I logged anything (check-in / Glühwein) at that checkpoint
+  const splits = useMemo(() => {
+    const m: Record<number, string> = {}
+    for (const c of mine) {
+      if (c.kind === 'treat' || c.stop_id == null) continue
+      if (!m[c.stop_id] || c.created_at < m[c.stop_id]) m[c.stop_id] = c.created_at
+    }
+    return m
+  }, [mine])
+
+  const total = useMemo(() => courseKm(sorted), [sorted])
+  const covered = useMemo(() => {
+    let last = -1
+    sorted.forEach((s, i) => statuses[s.id] === 'done' && (last = i))
+    return last > 0 ? courseKm(sorted.slice(0, last + 1)) : 0
+  }, [sorted, statuses])
 
   // default stop for a new treat: nearest within 300 m, else the current stop
   const defaultStopId = useMemo<number | null>(() => {
@@ -67,235 +89,170 @@ export function ChecklistScreen() {
 
   if (!me) return null
   const treatCount = Math.min(treats.length, config.treatGoal)
+  const fuelDone = treatCount >= config.treatGoal
 
   return (
-    <section className="space-y-5 px-4 pb-6">
-      <header className="px-1 pt-2">
-        <div className="eyebrow">{t('myProgress')}</div>
-        <h1 className="font-display text-[2rem] font-semibold leading-tight">{t('stopChecklist')}</h1>
-      </header>
+    <section className="px-4 pb-12 pt-3 sm:px-6 xl:grid xl:grid-cols-12 xl:gap-14 lg:pt-6 [&>*]:min-w-0">
+      {/* ── left: header · stats · course ── */}
+      <div className="xl:sticky xl:top-0 xl:col-span-5 xl:self-start xl:pt-2">
+        <SectionHeader as="h1" index="02" kicker={t('stageKicker')} title={t('stageTitle')} lead={t('stageLead')} className="stagger" />
 
-      {/* hero: two rings */}
-      <div className="card ring-gold relative overflow-hidden !px-3 !py-5">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-gold-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-berry-500/10 blur-3xl" />
-        <div className="relative grid grid-cols-2 gap-2">
-          <ProgressRing value={gluehweinStops.size} max={sorted.length} tone="gold" icon={<Wine size={20} strokeWidth={2.2} />} label={t('gluehwein')} />
-          <ProgressRing value={treatCount} max={config.treatGoal} tone="wine" icon={<Cookie size={20} strokeWidth={2.2} />} label={t('treats')} />
-        </div>
-      </div>
-
-      {/* stops timeline */}
-      <div className="space-y-3">
-        <div className="flex items-end justify-between gap-3 px-1">
-          <div>
-            <h2 className="font-display text-[1.4rem] font-semibold leading-tight">{t('gluehwein')}</h2>
-            <p className="text-[0.92rem] text-mist">{t('gluehweinHint')}</p>
-          </div>
+        <div className="lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:items-center lg:gap-10 xl:block">
+        <div>
+        <div className="stagger mt-8 grid grid-cols-3 border-y border-paper/[0.09] lg:mt-0 xl:mt-8" style={{ ['--i' as string]: 1 }}>
+          <Stat value={gluehweinStops.size} of={sorted.length} label={t('gluehwein')} tone="race" className="py-5 pr-3" />
+          <Stat value={treatCount} of={config.treatGoal} label={t('treats')} tone={fuelDone ? 'gold' : 'paper'} className="border-l border-paper/[0.09] py-5 pl-4 pr-3" />
+          <Stat value={checkinStops.size} of={sorted.length} label={t('stageCheckins')} tone="sky" className="border-l border-paper/[0.09] py-5 pl-4" />
         </div>
 
-        <ol className="relative">
-          {sorted.map((s, i) => (
-            <StopRow
-              key={s.id}
-              stop={s}
-              status={statuses[s.id]}
-              isLast={i === sorted.length - 1}
-              nextStatus={statuses[sorted[i + 1]?.id]}
-              has={gluehweinStops.has(s.id)}
-              checked={checkinStops.has(s.id)}
-              onOpen={() => {
-                selectStop(s.id)
-                setTab('map')
-              }}
-              onToggle={() => {
-                navigator.vibrate?.(12)
-                toggleGluehwein(s.id)
-              }}
-            />
-          ))}
-        </ol>
-      </div>
-
-      {/* treats */}
-      <div className="card space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-berry-500/15 text-berry-300 ring-1 ring-berry-400/25">
-            <Cookie size={22} strokeWidth={2.1} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-[1.35rem] font-semibold leading-tight">{t('treats')}</h2>
+        {/* course progress: one segment per checkpoint */}
+        <div className="stagger mt-6" style={{ ['--i' as string]: 2 }}>
+          <div className="flex items-baseline justify-between">
+            <span className="eyebrow">{t('myProgress')}</span>
+            <span className="numeral text-[1.15rem]">
+              {formatKm(covered)} <span className="text-faint">/ {formatKm(total)} {t('stageKm')}</span>
+            </span>
           </div>
-          {treatCount >= config.treatGoal && <Sparkles size={22} className="text-gold-300" />}
-        </div>
-
-        <ProgressBar value={treatCount} max={config.treatGoal} label={t('treatsProgress', { n: treats.length, goal: config.treatGoal })} testId="treats-progress" />
-
-        <div className="-mx-4 fade-x">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-1">
-            {presets.map((p) => (
-              <button key={p} className="chip shrink-0" onClick={() => submitTreat(p)}>
-                <Plus size={16} className="text-gold-300" strokeWidth={2.5} />
-                {p}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            submitTreat(label)
-          }}
-        >
-          <div className="relative min-w-0 flex-1">
-            <Cookie size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-fog" />
-            <input
-              data-testid="treat-input"
-              className="input !pl-11"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder={t('treatLabelPlaceholder')}
-              maxLength={60}
-              enterKeyHint="done"
-            />
-          </div>
-          <button data-testid="treat-add" type="submit" className={`${label.trim() ? 'btn-gold' : 'btn-ghost !text-fog'} shrink-0 !px-4`} disabled={!label.trim()} aria-label={t('add')}>
-            <Plus size={22} strokeWidth={2.6} />
-            <span className="hidden min-[380px]:inline">{t('add')}</span>
-          </button>
-        </form>
-
-        <label className="relative block">
-          <span className="sr-only">{t('treatStopLabel')}</span>
-          <MapPin size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gold-300" />
-          <select
-            className="input appearance-none !pl-11 !pr-10 text-[0.98rem]"
-            value={stopChoice}
-            onChange={(e) => setStopChoice(e.target.value)}
-            aria-label={t('treatStopLabel')}
-          >
-            <option value="auto">{defaultStopId != null ? t('treatAtStop', { stop: stopName(defaultStopId) ?? '' }) : t('treatNoStop')}</option>
+          <div className="mt-3 flex gap-1" aria-hidden>
             {sorted.map((s) => (
-              <option key={s.id} value={String(s.id)}>
-                {s.order}. {s.name}
-              </option>
+              <span key={s.id} className={`h-1.5 flex-1 rounded-full ${statuses[s.id] === 'done' ? 'bg-sky-400' : statuses[s.id] === 'current' ? 'bg-race-500' : 'bg-paper/10'}`} />
             ))}
-            <option value="none">{t('treatNoStop')}</option>
-          </select>
-          <ChevronRight size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-fog" />
-        </label>
+          </div>
+        </div>
 
-        {treats.length > 0 && (
-          <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-night-950/40">
-            {treats.map((e, i) => (
-              <li key={e.id} className="flex animate-fade-in items-center gap-3 py-2 pl-3 pr-2">
-                <span className="tnum flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-400/12 text-[0.85rem] font-bold text-gold-300 ring-1 ring-gold-400/25">
-                  {treats.length - i}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[1.02rem] font-semibold">{e.label ?? t('treats')}</span>
-                  <span className="block truncate text-[0.82rem] text-fog">
-                    {e.stop_id != null ? t('treatAtStop', { stop: stopName(e.stop_id) ?? '' }) : t('treatNoStop')}
-                  </span>
-                </span>
-                <button className="icon-btn !h-12 !w-12 !bg-transparent !border-transparent text-fog" onClick={() => removeTreat(e)} aria-label={t('remove')}>
-                  <X size={20} />
-                </button>
-              </li>
+        </div>
+        <div className="stagger surface relative mt-8 hidden overflow-hidden md:block lg:mt-0 xl:mt-8" style={{ ['--i' as string]: 3 }}>
+          <CoursePoster stops={sorted} statuses={statuses} className="mx-auto block h-auto w-full max-w-[420px] md:max-h-[320px] xl:max-h-[46vh]" />
+        </div>
+        </div>
+      </div>
+
+      {/* ── right: split sheet · fuel ── */}
+      <div className="mt-12 space-y-12 xl:col-span-7 xl:mt-2">
+        <div className="stagger" style={{ ['--i' as string]: 2 }}>
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">{sorted.length} Checkpoints</div>
+              <h2 className="mt-2 font-display text-[1.9rem]">{t('stageSplits')}</h2>
+            </div>
+            <p className="hidden max-w-[14rem] text-right font-serif text-[1.05rem] leading-tight text-muted sm:block">{t('stageSplitsLead')}</p>
+          </div>
+          <ol className="surface-raised divide-y divide-paper/[0.07] overflow-hidden">
+            {sorted.map((s, i) => (
+              <SplitRow
+                key={s.id}
+                stop={s}
+                status={statuses[s.id]}
+                isFinish={i === sorted.length - 1}
+                has={gluehweinStops.has(s.id)}
+                checked={checkinStops.has(s.id)}
+                split={splitOf(splits[s.id])}
+                onOpen={() => {
+                  selectStop(s.id)
+                  setTab('map')
+                }}
+                onToggle={() => {
+                  navigator.vibrate?.(12)
+                  toggleGluehwein(s.id)
+                }}
+              />
             ))}
-          </ul>
-        )}
+          </ol>
+        </div>
+
+        {/* fuel / treats */}
+        <div className="stagger" style={{ ['--i' as string]: 3 }}>
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">{t('treats')}</div>
+              <h2 className="mt-2 font-display text-[1.9rem]">{t('stageFuel')}</h2>
+            </div>
+            {fuelDone ? (
+              <span className="flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1.5 font-condensed text-[0.7rem] tracking-[0.14em] text-ink-950">
+                <Trophy size={14} strokeWidth={2.5} /> {t('stageFuelDone')}
+              </span>
+            ) : (
+              <p className="hidden max-w-[15rem] text-right font-serif text-[1.05rem] leading-tight text-muted sm:block">{t('stageFuelLead')}</p>
+            )}
+          </div>
+
+          <div className="surface-raised space-y-5 p-5 sm:p-6">
+            <ProgressBar value={treatCount} max={config.treatGoal} colour="race" label={t('treatsProgress', { n: treats.length, goal: config.treatGoal })} testId="treats-progress" />
+
+            <div className="-mx-5 fade-x sm:-mx-6">
+              <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-1 sm:flex-wrap sm:px-6">
+                {presets.map((p) => (
+                  <button key={p} className="chip shrink-0" onClick={() => submitTreat(p)}>
+                    <Plus size={15} className="text-race-400" strokeWidth={2.6} />
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitTreat(label)
+              }}
+            >
+              <div className="relative min-w-0 flex-1">
+                <Cookie size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint" />
+                <input
+                  data-testid="treat-input"
+                  className="input !pl-11"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder={t('treatLabelPlaceholder')}
+                  maxLength={60}
+                  enterKeyHint="done"
+                />
+              </div>
+              <button data-testid="treat-add" type="submit" className={`${label.trim() ? 'btn-primary' : 'btn-outline !text-faint'} shrink-0 !px-5`} disabled={!label.trim()} aria-label={t('add')}>
+                <Plus size={20} strokeWidth={2.8} />
+                <span className="hidden min-[400px]:inline">{t('add')}</span>
+              </button>
+            </form>
+
+            <label className="relative block">
+              <span className="sr-only">{t('treatStopLabel')}</span>
+              <MapPin size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sky-400" />
+              <select className="input appearance-none !pl-11 !pr-10 text-[0.98rem]" value={stopChoice} onChange={(e) => setStopChoice(e.target.value)} aria-label={t('treatStopLabel')}>
+                <option value="auto">{defaultStopId != null ? t('treatAtStop', { stop: stopName(defaultStopId) ?? '' }) : t('treatNoStop')}</option>
+                {sorted.map((s) => (
+                  <option key={s.id} value={String(s.id)}>
+                    {String(s.order).padStart(2, '0')} · {s.name}
+                  </option>
+                ))}
+                <option value="none">{t('treatNoStop')}</option>
+              </select>
+              <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-faint" />
+            </label>
+
+            {treats.length > 0 ? (
+              <ul className="divide-y divide-paper/[0.07] border-t border-paper/[0.07]">
+                {treats.map((e, i) => (
+                  <li key={e.id} className="flex animate-fade-in items-center gap-4 py-3">
+                    <span className={`numeral w-8 shrink-0 text-[1.5rem] ${treats.length - i <= config.treatGoal ? 'text-race-500' : 'text-faint'}`}>{String(treats.length - i).padStart(2, '0')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[1.04rem] font-semibold">{e.label ?? t('treats')}</span>
+                      <span className="block truncate font-serif text-[0.98rem] text-muted">
+                        {e.stop_id != null ? t('treatAtStop', { stop: stopName(e.stop_id) ?? '' }) : t('treatNoStop')}
+                      </span>
+                    </span>
+                    <button className="icon-btn !h-12 !w-12 shrink-0 !border-transparent !bg-transparent text-faint hover:text-paper" onClick={() => removeTreat(e)} aria-label={t('remove')}>
+                      <X size={19} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="border-t border-paper/[0.07] pt-4 font-serif text-[1.1rem] text-muted">{t('stageEmptyTreats')}</p>
+            )}
+          </div>
+        </div>
       </div>
     </section>
-  )
-}
-
-function StopRow({
-  stop,
-  status,
-  nextStatus,
-  isLast,
-  has,
-  checked,
-  onOpen,
-  onToggle,
-}: {
-  stop: Stop
-  status: StopStatus
-  nextStatus?: StopStatus
-  isLast: boolean
-  has: boolean
-  checked: boolean
-  onOpen: () => void
-  onToggle: () => void
-}) {
-  const t = useT()
-  const current = status === 'current'
-  const done = status === 'done'
-  return (
-    <li className="relative flex gap-3 pb-3 last:pb-0">
-      {/* timeline rail */}
-      <div className="relative flex w-10 shrink-0 flex-col items-center">
-        {!isLast && (
-          <div
-            className="absolute bottom-[-12px] top-[42px] w-[2px] rounded-full"
-            style={{
-              background: done && nextStatus === 'done' ? 'linear-gradient(#2fb574,#2fb574)' : done ? 'linear-gradient(#2fb574, rgba(240,196,96,.6))' : 'rgba(255,255,255,.1)',
-            }}
-          />
-        )}
-        <span
-          className={`tnum relative mt-[22px] flex h-10 w-10 items-center justify-center rounded-full text-[0.95rem] font-bold ${
-            done
-              ? 'text-night-950'
-              : current
-                ? 'text-night-950 animate-glow'
-                : 'border border-white/15 bg-night-850 text-mist'
-          }`}
-          style={done ? { background: 'var(--pine-gradient)' } : current ? { background: 'var(--gold-gradient)' } : undefined}
-        >
-          {isLast ? <Flag size={17} strokeWidth={2.4} /> : done ? <Check size={18} strokeWidth={3} /> : stop.order}
-        </span>
-      </div>
-
-      <div className={`card pressable flex min-w-0 flex-1 items-center gap-3 !rounded-[1.4rem] !p-3 !pl-4 ${current ? 'ring-gold' : ''}`}>
-        <button className="flex min-h-16 min-w-0 flex-1 flex-col justify-center text-left" onClick={onOpen}>
-          <span className="block truncate text-[1.05rem] font-semibold leading-snug">{stop.name}</span>
-          {stop.subtitle && <span className="block truncate text-[0.85rem] text-mist">{stop.subtitle}</span>}
-          {(current || checked) && (
-            <span className="mt-1 flex flex-wrap items-center gap-x-3 text-[0.8rem] font-semibold">
-              {current && (
-                <span className="flex items-center gap-1.5 text-gold-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-gold-300" /> {t('stopCurrent')}
-                </span>
-              )}
-              {checked && (
-                <span className="flex items-center gap-1 text-pine-300">
-                  <MapPin size={13} strokeWidth={2.5} /> {t('checkedIn')}
-                </span>
-              )}
-            </span>
-          )}
-        </button>
-        <button
-          data-testid={`checklist-gluehwein-${stop.id}`}
-          aria-pressed={has}
-          aria-label={`${t('gluehwein')} – ${stop.name}`}
-          onClick={onToggle}
-          className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full transition-[transform,box-shadow] duration-200 active:scale-90 ${
-            has ? 'text-night-950' : 'border border-white/15 bg-white/[0.05] text-gold-300 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]'
-          }`}
-          style={
-            has
-              ? { background: 'var(--pine-gradient)', boxShadow: '0 10px 24px -10px rgba(47,181,116,.85), inset 0 1px 0 rgba(255,255,255,.45)' }
-              : undefined
-          }
-        >
-          {has ? <Check key="on" size={30} strokeWidth={3} className="animate-pop" /> : <Wine key="off" size={27} strokeWidth={1.9} />}
-        </button>
-      </div>
-    </li>
   )
 }
