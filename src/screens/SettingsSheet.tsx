@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, ChevronRight, Download, Languages, Loader2, LogOut, MonitorSmartphone, Radio, ShieldCheck, Smartphone, Sun } from 'lucide-react'
+import { Check, ChevronRight, Download, Flame, Languages, Loader2, LogOut, MonitorSmartphone, Radio, ShieldCheck, Smartphone, Snowflake, Sun } from 'lucide-react'
+import { requestShakePermission } from '../hooks/useShake'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { backend } from '../lib/backend'
@@ -208,10 +209,14 @@ export function SettingsSheet() {
           disabled={!wakeSupported}
           testId="toggle-wakelock"
         />
+        <ShakeRow />
       </Section>
 
+      {/* ── Krampus-Modus ── */}
+      <KrampusSection />
+
       {/* ── language ── */}
-      <Section index="02" title={t('language')}>
+      <Section index="03" title={t('language')}>
         <div className="flex items-center gap-4 px-4 py-3">
           <IconTile>
             <Languages size={19} />
@@ -237,7 +242,7 @@ export function SettingsSheet() {
       </Section>
 
       {/* ── install ── */}
-      <Section index="03" title={t('installApp')}>
+      <Section index="04" title={t('installApp')}>
         <div className="flex items-start gap-4 px-4 py-4">
           <IconTile>
             <Download size={19} />
@@ -254,7 +259,7 @@ export function SettingsSheet() {
       </Section>
 
       {/* ── admin (no extra login) ── */}
-      <Section index="04" title={t('adminTitle')}>
+      <Section index="05" title={t('adminTitle')}>
         <button
           onClick={() => {
             useApp.getState().setTab('admin')
@@ -275,7 +280,7 @@ export function SettingsSheet() {
       </Section>
 
       {/* ── leave ── */}
-      <Section index="05" title={t('settingsLeave')}>
+      <Section index="06" title={t('settingsLeave')}>
         <button onClick={signOut} className="flex min-h-[3.75rem] w-full items-center gap-4 px-4 text-left text-[1.02rem] font-semibold text-race-400 transition-colors hover:bg-race-500/[0.06] active:bg-race-500/10">
           <IconTile tone="race">
             <LogOut size={19} />
@@ -288,5 +293,75 @@ export function SettingsSheet() {
         {t('version')} 2.0 · {config.demo ? 'Demo' : 'Live'}
       </p>
     </BottomSheet>
+  )
+}
+
+/** shake → snow (normal) / embers (Krampus); asks iOS for motion permission on enable */
+function ShakeRow() {
+  const t = useT()
+  const enabled = useApp((s) => s.shakeEnabled)
+  const setEnabled = useApp((s) => s.setShakeEnabled)
+  const toast = useApp((s) => s.toast)
+  return (
+    <SwitchRow
+      icon={<Snowflake size={19} />}
+      label={t('shakeSnow')}
+      hint={t('shakeSnowHint')}
+      checked={enabled}
+      onChange={async (v) => {
+        if (v && !(await requestShakePermission())) {
+          toast(t('shakeDenied'), 'error')
+          return
+        }
+        setEnabled(v)
+      }}
+      testId="shake-toggle"
+    />
+  )
+}
+
+/** Krampus-Modus: auto (21–05 h) / on / off */
+function KrampusSection() {
+  const t = useT()
+  const mode = useApp((s) => s.krampusMode)
+  const setMode = useApp((s) => s.setKrampusMode)
+  const opts = [
+    { id: 'auto', label: t('krampusAuto') },
+    { id: 'on', label: t('krampusOn') },
+    { id: 'off', label: t('krampusOff') },
+  ] as const
+  const idx = opts.findIndex((o) => o.id === mode)
+  return (
+    <Section index="02" title={t('krampusMode')}>
+      <div className="px-4 py-3">
+        <div className="flex items-start gap-4">
+          <IconTile>
+            <Flame size={19} />
+          </IconTile>
+          <p className="flex-1 pt-1 font-serif text-[1.02rem] leading-snug text-paper-dim">{t('krampusModeHint')}</p>
+        </div>
+        <div className="relative mt-3 grid grid-cols-3 rounded-full bg-ink-950 p-1 ring-1 ring-inset ring-paper/10">
+          <span
+            aria-hidden
+            className="absolute bottom-1 top-1 w-[calc(33.333%-2.7px)] rounded-full bg-race-500 transition-[left] duration-300"
+            style={{ left: `calc(${idx * 33.333}% + ${idx === 0 ? 4 : idx === 1 ? 1.3 : -1.3}px)`, transitionTimingFunction: 'cubic-bezier(0.34,1.56,0.64,1)' }}
+          />
+          {opts.map((o) => (
+            <button
+              key={o.id}
+              data-testid={`krampus-mode-${o.id}`}
+              aria-pressed={mode === o.id}
+              onClick={() => {
+                setMode(o.id)
+                navigator.vibrate?.(o.id === 'on' ? [40, 30, 80] : 10)
+              }}
+              className={`relative z-10 min-h-11 rounded-full px-1 font-condensed text-[0.78rem] tracking-[0.08em] transition-colors ${mode === o.id ? 'text-white' : 'text-muted'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Section>
   )
 }

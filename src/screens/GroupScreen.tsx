@@ -3,6 +3,9 @@ import { Check, Cookie, Flag, MapPin, Wine } from 'lucide-react'
 import { useAgo, useT } from '../i18n'
 import { config } from '../config'
 import { useApp, entriesFor, scoreFor, stopStatuses } from '../store/appStore'
+import { useKrampusRole } from '../components/krampus/useKrampusRole'
+import { KrampusBadge } from '../components/krampus/KrampusBadge'
+import { DareRegister } from '../components/krampus/DareRegister'
 import { Avatar } from '../components/Avatar'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { Podium, type Ranked } from '../components/group/Podium'
@@ -12,6 +15,7 @@ import { bibNumbers, formatBib } from '../lib/brand'
 export function GroupScreen() {
   const t = useT()
   const ago = useAgo()
+  const { krampusId: kid } = useKrampusRole()
   const me = useApp((s) => s.me)
   const profiles = useApp((s) => s.profiles)
   const stops = useApp((s) => s.stops)
@@ -138,6 +142,7 @@ export function GroupScreen() {
                             <span className="block truncate font-semibold">
                               {r.p.display_name}
                               {isMe && <span className="ml-2 font-condensed text-[0.62rem] tracking-[0.16em] text-race-400">{t('you')}</span>}
+                              {kid === r.p.id && <KrampusBadge className="ml-2 align-middle" />}
                             </span>
                             <span className="tnum flex items-center gap-3 text-[0.78rem] text-muted md:hidden">
                               <span className="flex items-center gap-1"><Wine size={11} /> {r.s.gluehwein}</span>
@@ -285,6 +290,7 @@ export function GroupScreen() {
           </div>
         </div>
       </div>
+      <DareRegister index="04" />
     </section>
   )
 }

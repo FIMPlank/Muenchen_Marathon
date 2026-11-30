@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { useApp } from '../../store/appStore'
 import { EVENT } from '../../lib/brand'
 
 /**
@@ -46,8 +48,37 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
   )
 }
 
-/** Monogram: Bavarian lozenge split blue/white with a red finish dot. */
+/** Monogram: Bavarian lozenge split blue/white with a red finish dot. Krampus-Modus: horns + glowing eyes. */
 export function Mark({ size = 32 }: { size?: number }) {
+  const krampus = useApp((s) => s.krampusActive)
+  const gid = useId().replace(/:/g, '')
+  if (krampus)
+    return (
+      <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0 overflow-visible">
+        <defs>
+          <filter id={`glow${gid}`} x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="1.4" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        {/* horns */}
+        <path d="M9 9 C4 3 3 -3 7 -6 C7 0 10 4 14 7Z" fill="#e8dccb" stroke="#3a0b07" strokeWidth=".8" />
+        <path d="M31 9 C36 3 37 -3 33 -6 C33 0 30 4 26 7Z" fill="#e8dccb" stroke="#3a0b07" strokeWidth=".8" />
+        <rect width="40" height="40" rx="11" fill="#1a0505" stroke="#7a0f0a" strokeWidth="1.2" />
+        <path d="M20 6 34 20 20 34 6 20Z" fill="#2b0806" />
+        <path d="M20 6 34 20 20 20Z" fill="#b3120a" />
+        <path d="M6 20 20 34 20 20Z" fill="#b3120a" />
+        {/* eyes */}
+        <g filter={`url(#glow${gid})`} className="krampus-eyes">
+          <path d="M12.5 17.5 L18 19.2 L13 20.6Z" fill="#ff2a12" />
+          <path d="M27.5 17.5 L22 19.2 L27 20.6Z" fill="#ff2a12" />
+        </g>
+        <circle cx="31" cy="31" r="4.2" fill="#ff3d14" stroke="#1a0505" strokeWidth="1.6" />
+      </svg>
+    )
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0">
       <rect width="40" height="40" rx="11" fill="#f3eee4" />

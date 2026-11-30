@@ -8,6 +8,9 @@ import { RaceBib } from './brand/RaceBib'
 import { Avatar } from './Avatar'
 import { SharingPill } from './SharingPill'
 import { NAV } from './nav'
+import { KrampusButton } from './krampus/KrampusButton'
+import { KrampusBadge } from './krampus/KrampusBadge'
+import { useKrampusRole } from './krampus/useKrampusRole'
 
 /**
  * Tablet/desktop navigation rail.
@@ -22,6 +25,7 @@ export function SideRail() {
   const profiles = useApp((s) => s.profiles)
   const open = useApp((s) => s.setSettingsOpen)
   const bib = me ? bibNumbers(profiles)[me.id] : undefined
+  const { iAmKrampus } = useKrampusRole()
   useAdminHash()
 
   return (
@@ -58,6 +62,17 @@ export function SideRail() {
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-3 px-3 xl:items-stretch xl:px-5">
+        {iAmKrampus && (
+          <>
+            <div className="hidden w-full xl:block">
+              <KrampusButton variant="wide" testId="krampus-send-dare" />
+            </div>
+            <div className="xl:hidden">
+              <KrampusButton variant="icon" />
+            </div>
+          </>
+        )}
+        {iAmKrampus && <KrampusBadge className="hidden self-start xl:inline-flex" />}
         {me && (
           <button onClick={() => open(true)} className="pressable hidden w-full text-left xl:block" aria-label={t('settings')}>
             <RaceBib profile={me} bib={bib} size="sm" />

@@ -1,8 +1,9 @@
 import { useApp } from '../store/appStore'
-import { strings, type Lang, type StringKey } from './strings'
+import { krampusStrings, strings, type Lang, type StringKey } from './strings'
 
 export function translate(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
-  let s: string = strings[lang][key] ?? strings.de[key] ?? key
+  const krampus = typeof document !== 'undefined' && document.documentElement.dataset.krampus === '1'
+  let s: string = (krampus ? krampusStrings[lang]?.[key] : undefined) ?? strings[lang][key] ?? strings.de[key] ?? key
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }
@@ -10,6 +11,7 @@ export function translate(lang: Lang, key: StringKey, vars?: Record<string, stri
 /** React hook: const t = useT(); t('joinTitle') */
 export function useT() {
   const lang = useApp((s) => s.lang)
+  useApp((s) => s.krampusActive) // re-render when Krampus-Modus toggles
   return (key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars)
 }
 

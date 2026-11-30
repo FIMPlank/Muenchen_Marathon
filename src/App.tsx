@@ -20,6 +20,12 @@ import { useOnline } from './hooks/useOnline'
 import { useGeoTracking } from './hooks/useGeoTracking'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useRegroupAlerts } from './hooks/useRegroupAlerts'
+import { useKrampus } from './hooks/useKrampus'
+import { useShake } from './hooks/useShake'
+import { Embers } from './components/krampus/Embers'
+import { KrampusIntro } from './components/krampus/KrampusIntro'
+import { DareSheet } from './components/krampus/DareSheet'
+import { DareAlert } from './components/krampus/DareAlert'
 import { startUploadQueue } from './lib/uploadQueue'
 import { useT } from './i18n'
 
@@ -29,6 +35,8 @@ export default function App() {
   const boot = useApp((s) => s.boot)
   const t = useT()
   useOnline()
+  useKrampus()
+  useShake()
 
   useEffect(() => {
     boot()
@@ -51,7 +59,12 @@ export default function App() {
   return (
     <>
       <Snowfall />
+      <Embers />
+      {/* forged chains along the screen edges in Krampus-Modus */}
+      <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[14px] opacity-80" aria-hidden />
+      <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[14px] opacity-80" aria-hidden />
       {me ? <MemberApp /> : <JoinScreen />}
+      <KrampusIntro />
       <Toasts />
     </>
   )
@@ -117,6 +130,8 @@ function MemberApp() {
         )}
       </div>
       <SettingsSheet />
+      <DareSheet />
+      <DareAlert />
     </div>
   )
 }
