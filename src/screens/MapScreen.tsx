@@ -325,7 +325,7 @@ function RacePanel({
   return (
     <section
       className="chrome absolute left-6 z-[900] flex animate-rise flex-col overflow-hidden rounded-[1.6rem]"
-      style={{ width, top: 24, maxHeight: 'calc(100% - 48px)' }}
+      style={{ width, top: 'max(24px, calc(var(--chrome-top) - 4px))', maxHeight: 'calc(100% - max(24px, calc(var(--chrome-top) - 4px)) - 24px)' }}
       aria-label={t('mapCourse')}
     >
       {/* header */}

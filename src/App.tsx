@@ -24,6 +24,8 @@ import { useKrampus } from './hooks/useKrampus'
 import { useEdition } from './hooks/useEdition'
 import { LoewenIntro } from './components/loewen/LoewenIntro'
 import { UltrasLayer } from './components/ultras/UltrasLayer'
+import { BierzeltLayer } from './components/bierzelt/BierzeltLayer'
+import { OzapftIntro } from './components/bierzelt/OzapftIntro'
 import { useShake } from './hooks/useShake'
 import { Embers } from './components/krampus/Embers'
 import { KrampusIntro } from './components/krampus/KrampusIntro'
@@ -81,6 +83,8 @@ export default function App() {
       <KrampusIntro />
       <LoewenIntro />
       <UltrasLayer />
+      <BierzeltLayer />
+      <OzapftIntro />
       {/* sixty-blue scarf stripes along the edges in Löwen-Modus */}
       <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[8px]" aria-hidden />
       <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[8px]" aria-hidden />
