@@ -128,7 +128,8 @@ persistence. Screenshots go to `tests/out/`.
 - **Photos** are compressed on the phone (max 1600 px, JPEG 0.8, which also strips EXIF/GPS).
   They go into an IndexedDB upload queue that survives reloads and retries with backoff, so a
   dead network at Marienplatz is fine.
-- **Design system:** tokens and utilities are in `src/index.css`; the rules are in `src/DESIGN.md` (Fraunces + Inter, midnight glass, one gold accent, lucide icons, 56px+ tap targets).
+- **Design system v2 ("Christkindl Marathon"):** the crawl staged as a big-city race: checkpoints, race bibs (start number = join order), splits, results sheet. Archivo (variable width) + Instrument Serif; ink / paper / Weißblau / Glühwein race-red / medal gold. Tokens in `src/index.css`, rules in `src/DESIGN.md`, brand pieces in `src/components/brand/`. Responsive: bottom dock on phones, side rail from 768 px, multi-column layouts on desktop.
+- **Glücksspiel tab:** coin flip, wheel of fortune ("Wer zahlt die nächste Runde?" with the group's names, custom entries, or a prize wheel) and blackjack (6 decks, dealer stands on 17, blackjack 3:2, double). Play money only ("Lebkuchen-Taler", stored per phone); game logic tested in `tests/games-logic.test.mjs`.
 - **Map tiles:** standard OpenStreetMap tiles (no key), darkened with a CSS filter (`.map-tiles-premium` in `src/index.css`). Fine for a group's light use under the OSM tile policy; cached on the phone for offline.
 - **Strings:** all of them are in `src/i18n/strings.ts` (`de` + `en`). Switch language in the
   settings.
@@ -143,4 +144,4 @@ persistence. Screenshots go to `tests/out/`.
 2. Enter your name, pick an emoji and colour, type the **group code**, and allow location.
 3. Keep the app **open** with *Bildschirm anlassen* on. That's how the others see where you are.
 4. At every market, tick **🍷 Glühwein** (Kinderpunsch counts!) and log 4 treats over the whole tour. Arriving checks you in automatically.
-5. Snap photos with the big 📸 button, and if you lose the group, hit **🆘 Ich hab mich verlaufen!**
+5. Snap photos with the big 📸 button, and if you lose the group, hit **🆘 Ich hab mich verlaufen!** Who pays the next round? Spin the **Glücksrad** in the Glücksspiel tab.
