@@ -17,7 +17,7 @@ export function SectionHeader({ index, kicker, title, lead, right, className = '
             {kicker && <span className="eyebrow">{kicker}</span>}
           </div>
         )}
-        <H className={`font-display ${as === 'h1' ? 'text-[clamp(2.3rem,8vw,4.2rem)]' : 'text-[clamp(1.6rem,5vw,2.4rem)]'}`}>{title}</H>
+        <H className={`font-display ${as === 'h1' ? 'text-[clamp(2.3rem,calc((100vw-var(--rail-w))*0.075),4.2rem)] [overflow-wrap:anywhere] hyphens-auto' : 'text-[clamp(1.6rem,5vw,2.4rem)]'}`}>{title}</H>
         {lead && <p className="mt-3 max-w-xl font-serif text-[1.2rem] leading-snug text-paper-dim">{lead}</p>}
       </div>
       {right && <div className="shrink-0">{right}</div>}
