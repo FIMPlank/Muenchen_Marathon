@@ -25,6 +25,7 @@ import { useEdition } from './hooks/useEdition'
 import { LoewenIntro } from './components/loewen/LoewenIntro'
 import { UltrasLayer } from './components/ultras/UltrasLayer'
 import { BierzeltLayer } from './components/bierzelt/BierzeltLayer'
+import { useBossWatcher } from './hooks/useBoss'
 import { OzapftIntro } from './components/bierzelt/OzapftIntro'
 import { useShake } from './hooks/useShake'
 import { Embers } from './components/krampus/Embers'
@@ -45,6 +46,7 @@ export default function App() {
   const edition = useEdition()
   useOnline()
   useKrampus()
+  useBossWatcher()
 
   useEffect(() => {
     boot()

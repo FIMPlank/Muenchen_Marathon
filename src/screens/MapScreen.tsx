@@ -1,3 +1,4 @@
+import { BossEncounter } from '../components/bosses/BossEncounter'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, LocateFixed, Navigation, Route, Users } from 'lucide-react'
 import L from 'leaflet'
@@ -214,6 +215,11 @@ export function MapScreen() {
             </div>
             <div className="chrome pointer-events-auto overflow-hidden rounded-[1.5rem]">
               <Segments stops={sortedStops} status={status} />
+              {muc && nextStop && (
+                <div className="px-3 pt-2" data-testid="next-boss">
+                  <BossEncounter stop={nextStop} variant="compact" onClick={() => selectStop(nextStop.id)} />
+                </div>
+              )}
               {nextStop ? (
                 <div className="flex items-stretch gap-3 p-3 pl-4">
                   <button className="pressable flex min-w-0 flex-1 items-center gap-3.5 text-left" onClick={() => selectStop(nextStop.id)} data-testid="next-stop">
@@ -350,6 +356,11 @@ function RacePanel({
       {/* next checkpoint */}
       <div className="px-5 pb-5 pt-4">
         <Segments stops={stops} status={status} className="mb-4" />
+        {muc && nextStop && (
+          <div className="mb-4" data-testid="next-boss">
+            <BossEncounter stop={nextStop} variant="compact" onClick={() => onSelect(nextStop.id)} />
+          </div>
+        )}
         {nextStop ? (
           <>
             <button className="pressable flex w-full items-start gap-4 text-left" onClick={() => onSelect(nextStop.id)} data-testid="next-stop">

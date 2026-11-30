@@ -11,6 +11,7 @@ import { WeissbierJoker } from '../components/checklist/WeissbierJoker'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { Stat } from '../components/ui/Stat'
 import { CoursePoster } from '../components/brand/CoursePoster'
+import { BossEncounter } from '../components/bosses/BossEncounter'
 import { BreweryCard } from '../components/cards/BreweryCard'
 import { ScoreHud } from '../components/cards/ScoreHud'
 import { BrotzeitSlots, FoodPickup } from '../components/cards/BrotzeitInventory'
@@ -122,6 +123,15 @@ export function ChecklistScreen() {
           </div>
         )}
 
+        {muc && (() => {
+          const cur = sorted.find((s) => statuses[s.id] === 'current') ?? sorted[sorted.length - 1]
+          return cur ? (
+            <div className="stagger mt-6" style={{ ['--i' as string]: 1 }} data-testid="boss-current">
+              <BossEncounter stop={cur} variant="full" />
+            </div>
+          ) : null
+        })()}
+
         <div className="lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:items-center lg:gap-10 xl:block">
         <div>
         <div className="stagger mt-8 grid grid-cols-3 border-y border-paper/[0.09] lg:mt-0 xl:mt-8" style={{ ['--i' as string]: 1 }}>
@@ -154,6 +164,28 @@ export function ChecklistScreen() {
 
       {/* ── right: split sheet · fuel ── */}
       <div className="mt-12 space-y-12 xl:col-span-7 xl:mt-2">
+        {muc && (
+          <div className="stagger" data-testid="bestiary">
+            <div className="mb-4">
+              <div className="eyebrow">{sorted.length} {t('bossBestiary')}</div>
+              <h2 className="mt-2 font-display text-[1.9rem]">{t('bossBestiary')}</h2>
+              <p className="mt-1 font-serif text-[1.05rem] leading-tight text-muted">{t('bossBestiaryLead')}</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              {sorted.map((s) => (
+                <BossEncounter
+                  key={s.id}
+                  stop={s}
+                  variant="compact"
+                  onClick={() => {
+                    selectStop(s.id)
+                    setTab('map')
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
         <div className="stagger" style={{ ['--i' as string]: 2 }}>
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
