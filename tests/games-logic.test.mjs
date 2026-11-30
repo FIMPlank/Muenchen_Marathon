@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/games-logic.test.mjs
 import assert from 'node:assert/strict'
-import { makeShoe, handValue, isBlackjack, dealerPlay, settle, dealerShouldHit, segmentAt, spinTo, shuffle, randInt } from '../src/lib/games/core.ts'
+import { makeShoe, handValue, isBlackjack, dealerPlay, settle, dealerShouldHit, segmentAt, spinTo, shuffle, randInt, spinSlots, slotPayout, slotRtp, slotOdds, SLOT_JACKPOT } from '../src/lib/games/core.ts'
 
 let n = 0
 const c = (rank, suit = 'S') => ({ rank, suit, id: n++ })
@@ -63,5 +63,37 @@ test('wheel: spinTo always lands on the chosen segment and moves forward', () =>
       rot = next
     }
   }
+})
+test('slots: odds, no accidental triples, payouts, RTP', () => {
+  const N = 100000
+  let triples = 0, jackpots = 0, losses = 0, near = 0, paid = 0
+  for (let i = 0; i < N; i++) {
+    const s = spinSlots()
+    const [a, b, c] = s.reels
+    const isTriple = a === b && b === c
+    for (const r of s.reels) assert.ok(Number.isInteger(r) && r >= 0 && r <= 7)
+    if (s.kind === 'loss') {
+      losses++
+      assert.ok(!isTriple, 'loss must never be a triple')
+      assert.equal(s.multiplier, 0)
+      assert.equal(slotPayout(10, s), 0)
+      const pair = a === b || b === c || a === c
+      assert.equal(pair, s.near)
+      if (s.near) near++
+    } else {
+      triples++
+      assert.ok(isTriple)
+      if (s.kind === 'jackpot') { jackpots++; assert.equal(a, SLOT_JACKPOT); assert.equal(s.multiplier, 20); assert.equal(slotPayout(5, s), 100) }
+      else { assert.notEqual(a, SLOT_JACKPOT); const m = a <= 2 ? 2 : a <= 4 ? 3 : 4; assert.equal(s.multiplier, m); assert.equal(slotPayout(10, s), 10 * m) }
+    }
+    paid += s.multiplier
+  }
+  const tr = triples / N, jr = jackpots / N
+  console.log(`   triple ${tr.toFixed(4)} jackpot ${jr.toFixed(4)} near/loss ${(near / losses).toFixed(3)} RTP sim ${(paid / N).toFixed(3)} theory ${slotRtp().toFixed(3)}`)
+  assert.ok(Math.abs(tr - 0.3333) < 0.01, `triple rate ${tr}`)
+  assert.ok(Math.abs(jr - 0.025) < 0.004, `jackpot rate ${jr}`)
+  assert.ok(Math.abs(near / losses - 0.4) < 0.02)
+  assert.ok(Math.abs(slotOdds().pAnyTriple - 1 / 3) < 1e-9)
+  assert.ok(Math.abs(paid / N - slotRtp()) < 0.12)
 })
 console.log('games-logic: all tests passed')
