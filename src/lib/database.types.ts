@@ -86,6 +86,48 @@ export type Database = {
           },
         ]
       }
+      dares: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          from_user: string
+          id: string
+          text: string
+          to_user: string
+        }
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          from_user?: string
+          id?: string
+          text: string
+          to_user: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          from_user?: string
+          id?: string
+          text?: string
+          to_user?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'dares_from_user_fkey'
+            columns: ['from_user']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'dares_to_user_fkey'
+            columns: ['to_user']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       photos: {
         Row: {
           caption: string | null
@@ -208,6 +250,10 @@ export type Database = {
       admin_delete_stop: { Args: { p_id: number }; Returns: undefined }
       admin_reorder_stops: { Args: { p_ids: number[] }; Returns: undefined }
       admin_delete_member: { Args: { p_user: string }; Returns: undefined }
+      complete_dare: {
+        Args: { p_id: string }
+        Returns: { created_at: string; done_at: string | null; from_user: string; id: string; text: string; to_user: string }
+      }
       is_member: { Args: never; Returns: boolean }
       join_group: {
         Args: { p_code: string; p_color?: string; p_display_name: string; p_emoji?: string }

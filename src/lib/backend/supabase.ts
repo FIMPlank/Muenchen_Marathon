@@ -9,6 +9,7 @@ import {
   type ChecklistKind,
   type LocationRow,
   type Photo,
+  type Dare,
   type Profile,
   type Stop,
 } from './types'
@@ -123,20 +124,22 @@ export function createSupabaseBackend(): Backend {
     },
 
     async fetchAll() {
-      const [profiles, stops, checklist, locations, photos] = await Promise.all([
+      const [profiles, stops, checklist, locations, photos, dares] = await Promise.all([
         sb.from('profiles').select('*'),
         sb.from('stops').select('*').order('order'),
         sb.from('checklist_entries').select('*'),
         sb.from('locations').select('*'),
         sb.from('photos').select('*').order('created_at', { ascending: false }),
+        sb.from('dares').select('*').order('created_at', { ascending: false }),
       ])
-      for (const r of [profiles, stops, checklist, locations, photos]) if (r.error) throw toError(r.error)
+      for (const r of [profiles, stops, checklist, locations, photos, dares]) if (r.error) throw toError(r.error)
       return {
         profiles: profiles.data ?? [],
         stops: (stops.data ?? []) as Stop[],
         checklist: (checklist.data ?? []).map(asEntry),
         locations: (locations.data ?? []) as LocationRow[],
         photos: (photos.data ?? []) as Photo[],
+        dares: (dares.data ?? []) as Dare[],
       }
     },
 
@@ -172,6 +175,9 @@ export function createSupabaseBackend(): Backend {
         )
         .on<Tbl['photos']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'photos' }, (p) =>
           emit(h.photos, map(p, 'id', (r) => r as Photo)),
+        )
+        .on<Tbl['dares']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'dares' }, (p) =>
+          emit(h.dares, map(p, 'id', (r) => r as Dare)),
         )
         .subscribe((status) => {
           if (closed) return
@@ -284,6 +290,18 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.rpc('admin_reorder_stops', { p_ids: ids })
       if (error) throw toError(error)
     },
+    async sendDare({ id, to_user, text }) {
+      const from_user = await requireUid()
+      const { data, error } = await sb.from('dares').insert({ id, from_user, to_user, text: text.trim() }).select().single()
+      if (error) throw toError(error)
+      return data as Dare
+    },
+
+    async completeDare(id) {
+      const { error } = await sb.rpc('complete_dare', { p_id: id })
+      if (error) throw toError(error)
+    },
+
     async adminDeleteMember(userId) {
       // photo files first (best effort), then the profile; rows cascade server-side
       try {
