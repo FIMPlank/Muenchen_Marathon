@@ -7,9 +7,13 @@ export function KrampusBadge({ className = '' }: { className?: string }) {
   const muc = useApp((s) => s.edition) === 'muenchen'
   if (muc)
     return (
-      <span className={`inline-flex items-center gap-1 rounded-full bg-[#c8201a] px-2 py-0.5 font-condensed text-[0.6rem] tracking-[0.14em] text-white ${className}`}>
-        <span className="h-2.5 w-2 rounded-[1.5px] bg-white" aria-hidden />
-        {t('krampusBadge')}
+      <span
+        className={`loewen-rote inline-flex items-center gap-1.5 rounded-full border-2 border-[#ffd9d4] bg-[#d3201a] py-0.5 pl-1 pr-2 lw-pixel text-[0.58rem] uppercase tracking-[0.08em] text-white ${className}`}
+        data-testid="loewen-rote-badge"
+      >
+        <PixelNose />
+        <span>{t('krampusBadge')}</span>
+        <span className="loewen-rote-tag -mr-1 rounded-full bg-[#fff3a8] px-1.5 py-px text-[0.5rem] text-[#7a0d08]">{t('ultrasRedLantern')}</span>
       </span>
     )
   return (
@@ -19,5 +23,16 @@ export function KrampusBadge({ className = '' }: { className?: string }) {
       </svg>
       {t('krampusBadge')}
     </span>
+  )
+}
+
+/** mocking pixel clown nose / tomato sticker (own pixel art) */
+function PixelNose() {
+  const rows = ['..ggg..', '.rrrrr.', 'rrwrrrr', 'rwwrrrr', 'rrrrrdr', '.rrrdd.', '..ddd..']
+  const col: Record<string, string> = { r: '#ff3b30', d: '#8f0f0a', w: '#ffd0c8', g: '#3fbf4f' }
+  return (
+    <svg width="14" height="14" viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden className="shrink-0 -rotate-12 drop-shadow-[0_1px_0_rgba(0,0,0,.5)]">
+      {rows.flatMap((r, y) => [...r].map((c, x) => (c === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={col[c]} />)))}
+    </svg>
   )
 }
