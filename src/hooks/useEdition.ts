@@ -20,7 +20,7 @@ export function useEditionValue(): Edition {
   return useApp((s) => s.edition)
 }
 
-export const BASE_THEME_COLOR: Record<Edition, string> = { christkindl: '#0a0d13', muenchen: '#f8f2e4' }
+export const BASE_THEME_COLOR: Record<Edition, string> = { christkindl: '#0a0d13', muenchen: '#0b0610' }
 
 /** mount once in App: <html data-edition>, theme-color meta, remembers the edition for the next cold start */
 export function useEdition(): Edition {

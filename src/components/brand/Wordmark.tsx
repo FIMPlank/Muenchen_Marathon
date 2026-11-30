@@ -25,7 +25,7 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
     return (
       <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>
         <Mark size={32} />
-        <div className="min-w-0 font-display text-[0.82rem] leading-[0.98] tracking-[-0.005em]">
+        <div className={`min-w-0 font-display leading-[0.98] tracking-[-0.005em] ${muc ? 'text-[0.95rem]' : 'text-[0.82rem]'}`}>
           {l1}
           <br />
           {l2} <span className="font-serif text-[0.95rem] normal-case text-muted">’{EVENT.year.slice(2)}</span>
@@ -40,12 +40,12 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
           {muc ? `${t('muenchenEyebrow')} ${EVENT.year}` : `${EVENT.city} · Advent ${EVENT.year}`}
         </div>
       </div>
-      <h1 className="mt-5 font-display text-[clamp(3.1rem,12vw,7.5rem)]">
+      <h1 className={`mt-5 font-display text-[clamp(3.1rem,12vw,7.5rem)] ${muc ? 'fx-logo' : ''}`}>
         {l1}
         <br />
         <span className="relative inline-block">
           {l2}
-          <span className="absolute -bottom-2 left-0 h-[0.09em] w-[38%] bg-race-500" aria-hidden />
+          <span className={`absolute -bottom-2 left-0 h-[0.09em] bg-race-500 ${muc ? 'fx-logo-rule w-full' : 'w-[38%]'}`} aria-hidden />
         </span>
       </h1>
     </div>
@@ -98,24 +98,33 @@ export function Mark({ size = 32 }: { size?: number }) {
   )
 }
 
-/** München edition: Maßkrug with a foam crown on a Weißblau tile */
+/** München edition: pixel-art Maßkrug (18×14 grid) with rising foam, on a dark tile */
+const KRUG = [
+  '...WW.WWW.WW......',
+  '..WWWWWWWWWWW.....',
+  '..WWWWWWWWWWW.....',
+  '..CGGGGGGGGGC.....',
+  '..CGYGGGGGGGCCCCC.',
+  '..CGYGGGGGGGC...CC',
+  '..CGYGGGAGGGC...CC',
+  '..CGGGGGGGGGC...CC',
+  '..CGGGGGGAGGC...CC',
+  '..CGGGGGGGGGC...CC',
+  '..CGGGAGGGGGCCCCC.',
+  '..CGGGGGGGGGC.....',
+  '..CGGGGGGGGGC.....',
+  '..CCCCCCCCCCC.....',
+]
+const KRUG_COL: Record<string, string> = { W: '#fff6dc', C: '#bfe3ff', G: '#ffc21a', Y: '#ffe98a', A: '#e08a00' }
 function MassMark({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0">
-      <rect width="40" height="40" rx="11" fill="#2d7fd3" />
-      {/* Weißblau lozenges */}
-      <path d="M0 14 7 20 0 26ZM40 14 33 20 40 26Z" fill="#fff" fillOpacity=".28" />
-      {/* handle */}
-      <path d="M27.5 16.5h3.2a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-2.8 2.8h-3.2" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-      {/* mug */}
-      <rect x="8.5" y="14.5" width="19.5" height="20" rx="3" fill="#f5a623" />
-      <rect x="8.5" y="14.5" width="19.5" height="20" rx="3" fill="none" stroke="#fff" strokeWidth="1.4" />
-      <path d="M13.5 19v12M18.2 19v12M22.9 19v12" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" strokeLinecap="round" />
-      {/* foam */}
-      <circle cx="11.8" cy="14" r="3.6" fill="#fff" />
-      <circle cx="16.2" cy="11.8" r="4.2" fill="#fff" />
-      <circle cx="21.2" cy="12.3" r="4" fill="#fff" />
-      <circle cx="25" cy="14.4" r="3.2" fill="#fff" />
+    <svg width={size} height={size} viewBox="-1 -2 20 18" aria-hidden className="fx-pixel-mark shrink-0 overflow-visible" shapeRendering="crispEdges">
+      <rect x="-1" y="-2" width="20" height="18" fill="#170d21" stroke="#6b4590" strokeWidth="0.7" />
+      <g transform="translate(0.5 .5)">
+        {KRUG.flatMap((row, y) =>
+          [...row].map((ch, x) => (ch === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={KRUG_COL[ch]} />)),
+        )}
+      </g>
     </svg>
   )
 }
