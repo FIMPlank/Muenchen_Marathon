@@ -161,6 +161,9 @@ export function createSupabaseBackend(): Backend {
         .on<Tbl['profiles']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'profiles' }, (p) =>
           emit(h.profiles, map(p, 'id', (r) => r)),
         )
+        .on<Tbl['stops']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'stops' }, (p) =>
+          emit(h.stops, map(p, 'id', (r) => r as Stop)),
+        )
         .on<Tbl['checklist_entries']['Row']>('postgres_changes', { event: '*', schema: SCHEMA, table: 'checklist_entries' }, (p) =>
           emit(h.checklist, map(p, 'id', asEntry)),
         )
@@ -258,6 +261,43 @@ export function createSupabaseBackend(): Backend {
       if (error) throw toError(error)
       const rm = await sb.storage.from(BUCKET).remove([photo.storage_path])
       if (rm.error) console.warn('storage remove failed', rm.error)
+    },
+
+    // ---- admin: any joined member (checked server-side by marathon.is_member()) ----
+    async adminUpsertStop(id, input) {
+      const { data, error } = await sb.rpc('admin_upsert_stop', {
+        p_id: id,
+        p_name: input.name,
+        p_subtitle: input.subtitle,
+        p_lat: input.lat,
+        p_lng: input.lng,
+        p_radius: input.radius_m,
+      })
+      if (error) throw toError(error)
+      return data as Stop
+    },
+    async adminDeleteStop(id) {
+      const { error } = await sb.rpc('admin_delete_stop', { p_id: id })
+      if (error) throw toError(error)
+    },
+    async adminReorderStops(ids) {
+      const { error } = await sb.rpc('admin_reorder_stops', { p_ids: ids })
+      if (error) throw toError(error)
+    },
+    async adminDeleteMember(userId) {
+      // photo files first (best effort), then the profile; rows cascade server-side
+      try {
+        const { data } = await sb.storage.from(BUCKET).list(userId, { limit: 1000 })
+        const paths = (data ?? []).map((o) => `${userId}/${o.name}`)
+        if (paths.length) {
+          const rm = await sb.storage.from(BUCKET).remove(paths)
+          if (rm.error) console.warn('storage cleanup failed', rm.error)
+        }
+      } catch (e) {
+        console.warn('storage cleanup failed', e)
+      }
+      const { error } = await sb.rpc('admin_delete_member', { p_user: userId })
+      if (error) throw toError(error)
     },
   }
 }

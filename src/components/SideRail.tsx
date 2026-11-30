@@ -1,4 +1,5 @@
-import { Settings } from 'lucide-react'
+import { useEffect } from 'react'
+import { Settings, ShieldCheck } from 'lucide-react'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { bibNumbers } from '../lib/brand'
@@ -21,6 +22,7 @@ export function SideRail() {
   const profiles = useApp((s) => s.profiles)
   const open = useApp((s) => s.setSettingsOpen)
   const bib = me ? bibNumbers(profiles)[me.id] : undefined
+  useAdminHash()
 
   return (
     <aside
@@ -67,10 +69,30 @@ export function SideRail() {
             <Avatar profile={me} size={42} />
           </button>
         )}
-        <button onClick={() => open(true)} className="pressable hidden items-center justify-center gap-2 rounded-full py-2 font-condensed text-[0.75rem] tracking-[0.14em] text-faint hover:text-paper xl:flex">
-          <Settings size={15} /> {t('settings')}
-        </button>
+        <div className="flex flex-col items-center gap-1 xl:flex-row xl:justify-center xl:gap-4">
+          <button onClick={() => open(true)} className="pressable hidden items-center justify-center gap-2 rounded-full py-2 font-condensed text-[0.75rem] tracking-[0.14em] text-faint hover:text-paper xl:flex">
+            <Settings size={15} /> {t('settings')}
+          </button>
+          <button
+            onClick={() => setTab('admin')}
+            aria-current={tab === 'admin' ? 'page' : undefined}
+            aria-label={t('adminTitle')}
+            className={`pressable flex items-center justify-center gap-2 rounded-full px-2 py-2 font-condensed text-[0.75rem] tracking-[0.14em] hover:text-paper ${tab === 'admin' ? 'text-race-400' : 'text-faint'}`}
+          >
+            <ShieldCheck size={15} /> <span className="hidden xl:inline">{t('adminTitle')}</span>
+          </button>
+        </div>
       </div>
     </aside>
   )
+}
+
+/** open the admin tab when the URL hash is #admin (works with the rail or the mobile header) */
+export function useAdminHash() {
+  useEffect(() => {
+    const go = () => location.hash === '#admin' && useApp.getState().setTab('admin')
+    go()
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [])
 }

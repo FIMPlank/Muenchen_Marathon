@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Download, Languages, Loader2, LogOut, MonitorSmartphone, Radio, Smartphone, Sun } from 'lucide-react'
+import { Check, ChevronRight, Download, Languages, Loader2, LogOut, MonitorSmartphone, Radio, ShieldCheck, Smartphone, Sun } from 'lucide-react'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { backend } from '../lib/backend'
@@ -253,8 +253,29 @@ export function SettingsSheet() {
         </div>
       </Section>
 
+      {/* ── admin (no extra login) ── */}
+      <Section index="04" title={t('adminTitle')}>
+        <button
+          onClick={() => {
+            useApp.getState().setTab('admin')
+            setOpen(false)
+          }}
+          className="flex min-h-[3.75rem] w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-paper/[0.04] active:bg-paper/[0.07]"
+          data-testid="open-admin"
+        >
+          <IconTile tone="sky">
+            <ShieldCheck size={19} />
+          </IconTile>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[1.02rem] font-semibold">{t('adminOpen')}</span>
+            <span className="block font-serif text-[0.95rem] text-muted">{t('adminOpenHint')}</span>
+          </span>
+          <ChevronRight size={18} className="text-faint" />
+        </button>
+      </Section>
+
       {/* ── leave ── */}
-      <Section index="04" title={t('settingsLeave')}>
+      <Section index="05" title={t('settingsLeave')}>
         <button onClick={signOut} className="flex min-h-[3.75rem] w-full items-center gap-4 px-4 text-left text-[1.02rem] font-semibold text-race-400 transition-colors hover:bg-race-500/[0.06] active:bg-race-500/10">
           <IconTile tone="race">
             <LogOut size={19} />
