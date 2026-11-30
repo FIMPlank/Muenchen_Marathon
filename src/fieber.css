@@ -14,8 +14,8 @@
 :root[data-edition='muenchen'] {
   --font-pixel: 'Pixelify Sans', 'Silkscreen', ui-monospace, monospace;
   --font-tiny: 'Silkscreen', 'Pixelify Sans', ui-monospace, monospace;
-  --fx-edge: #6b4590;      /* chunky border colour */
-  --fx-drop: #2a1240;      /* hard offset shadow */
+  --fx-edge: #5a63d6;      /* chunky border colour */
+  --fx-drop: #02031a;      /* hard offset shadow */
   --fx-gold: #ffc21a;
   --fx-foam: #fff6dc;
   --fx-sky: #4cc3ff;
@@ -93,10 +93,10 @@
 
 /* ---------------- base look ---------------- */
 :root[data-edition='muenchen'] body {
-  background-color: #0b0610;
+  background-color: #070924;
   background-image:
-    radial-gradient(70% 45% at 100% 0%, rgba(76, 195, 255, 0.1) 0%, transparent 70%),
-    radial-gradient(60% 40% at 0% 100%, rgba(255, 46, 122, 0.1) 0%, transparent 70%);
+    radial-gradient(70% 45% at 100% 0%, rgba(76, 195, 255, 0.16) 0%, transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(255, 46, 122, 0.14) 0%, transparent 70%);
 }
 :root[data-edition='muenchen'] body::after { opacity: 0.05; mix-blend-mode: overlay; }
 :root[data-edition='muenchen'] ::selection { background: var(--fx-gold); color: #1a0a00; }
@@ -299,4 +299,58 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-edition='muenchen'] .fx-toast { animation: none; }
+}
+
+/* =====================================================================
+   BIERZELT-RAVE  ·  regular München mode only (never Löwen-Modus)
+   tent-night navy, lager gold, foam, Weißblau Rauten, hot juice pink
+   ===================================================================== */
+:root[data-edition='muenchen']:not([data-loewen='1']) {
+  --bz-rauten: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Crect width='32' height='18' fill='%230a2a6e'/%3E%3Cpath d='M16 0 32 9 16 18 0 9Z' fill='%23fff6dc'/%3E%3Cpath d='M16 4 26 9 16 14 6 9Z' fill='%231fa3ff'/%3E%3C/svg%3E");
+  --bz-rauten-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M16 0 32 9 16 18 0 9Z' fill='none' stroke='%234cc3ff' stroke-opacity='.16' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+:root[data-edition='muenchen']:not([data-loewen='1']) body {
+  background-image:
+    var(--bz-rauten),
+    radial-gradient(70% 45% at 100% 8%, rgba(76, 195, 255, 0.2) 0%, transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(255, 46, 122, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 30% at 50% 0%, rgba(255, 194, 26, 0.12) 0%, transparent 70%),
+    var(--bz-rauten-soft);
+  background-repeat: repeat-x, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 32px 18px, auto, auto, auto, 32px 18px;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-attachment: scroll, fixed, fixed, fixed, fixed;
+}
+/* louder headings: lager-gold glow + chunky pink drop */
+:root[data-edition='muenchen']:not([data-loewen='1']) .font-display,
+:root[data-edition='muenchen']:not([data-loewen='1']) h1,
+:root[data-edition='muenchen']:not([data-loewen='1']) h2 {
+  text-shadow: 2px 2px 0 rgba(255, 46, 122, 0.9), -1.5px 0 rgba(76, 195, 255, 0.8), 0 0 18px rgba(255, 194, 26, 0.45);
+}
+:root[data-edition='muenchen']:not([data-loewen='1']) .numeral { text-shadow: 2px 2px 0 rgba(255, 46, 122, 0.8), 0 0 12px rgba(255, 194, 26, 0.4); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .eyebrow { color: var(--fx-gold); text-shadow: 0 0 10px rgba(255, 194, 26, 0.45); }
+/* chunkier cards with a Rauten edge */
+:root[data-edition='muenchen']:not([data-loewen='1']) .surface,
+:root[data-edition='muenchen']:not([data-loewen='1']) .card,
+:root[data-edition='muenchen']:not([data-loewen='1']) .surface-raised {
+  border-width: 3px;
+  background-image: linear-gradient(180deg, rgba(76, 195, 255, 0.07), transparent 40%);
+  box-shadow: 5px 5px 0 var(--fx-drop), 5px 5px 0 1px rgba(255, 46, 122, 0.55);
+}
+:root[data-edition='muenchen']:not([data-loewen='1']) .chrome,
+:root[data-edition='muenchen']:not([data-loewen='1']) .glass,
+:root[data-edition='muenchen']:not([data-loewen='1']) .glass-strong { border-color: var(--fx-edge); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .btn-primary { box-shadow: 5px 5px 0 var(--fx-hot), 0 0 22px rgba(255, 194, 26, 0.4); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .btn-paper { box-shadow: 5px 5px 0 var(--color-sky-600); }
+:root[data-edition='muenchen']:not([data-loewen='1']) nav[aria-label='Navigation'] button[aria-current='page'] { box-shadow: 3px 3px 0 var(--fx-hot), 0 0 16px rgba(255, 194, 26, 0.5); }
+:root[data-edition='muenchen']:not([data-loewen='1']) header .chrome { box-shadow: 5px 5px 0 var(--fx-hot), 0 0 20px rgba(76, 195, 255, 0.25); }
+/* Weißblau lozenge bands on sheet stripes + logo rule */
+:root[data-edition='muenchen']:not([data-loewen='1']) .fx-sheet-stripe { height: 10px !important; background: var(--bz-rauten) 0 0 / 32px 10px repeat-x; }
+:root[data-edition='muenchen']:not([data-loewen='1']) .fx-logo-rule { background: var(--bz-rauten) 0 0 / 32px 18px repeat-x !important; height: 12px !important; }
+:root[data-edition='muenchen']:not([data-loewen='1']) .fx-sheet { background: #0b0e34; box-shadow: 7px 7px 0 var(--fx-hot), 0 0 40px rgba(76, 195, 255, 0.2); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .fx-toast { background: #0b0e34; box-shadow: 6px 6px 0 var(--fx-hot), 0 0 24px rgba(255, 194, 26, 0.35); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .krampus-intro { background: radial-gradient(70% 60% at 50% 42%, #1a2270 0%, #080a2a 60%, #000 100%); }
+:root[data-edition='muenchen']:not([data-loewen='1']) .leaflet-container { background: #070924; }
+@media (max-width: 400px) {
+  :root[data-edition='muenchen']:not([data-loewen='1']) nav[aria-label='Navigation'] button .font-condensed { font-size: 0.56rem; letter-spacing: -0.02em; }
 }

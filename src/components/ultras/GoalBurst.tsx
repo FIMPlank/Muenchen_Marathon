@@ -31,7 +31,7 @@ export function GoalBurst() {
       {!reduced && <div className="lw-goal-flash" aria-hidden />}
       {!reduced && <div className="lw-goal-rays" aria-hidden />}
       <div className="lw-goal-body" style={reduced ? { animation: 'none' } : undefined}>
-        <PixelLion size={112} roaring />
+        <PixelLion size={128} celebrate />
         <div className="lw-goal-text">{t(KEYS[burst.k % KEYS.length])}</div>
         <div className="lw-goal-sub">{t('ultrasChoreo1')}</div>
       </div>
