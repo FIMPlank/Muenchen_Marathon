@@ -18,12 +18,11 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
   if (variant === 'compact')
     return (
       <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>
-        <Mark size={30} />
-        <div className="min-w-0 leading-none">
-          <div className="truncate font-display text-[0.95rem] tracking-[-0.01em]">Christkindl Marathon</div>
-          <div className="mt-1 font-serif text-[0.85rem] leading-none text-muted">
-            München · {EVENT.year}
-          </div>
+        <Mark size={32} />
+        <div className="min-w-0 font-display text-[0.82rem] leading-[0.98] tracking-[-0.005em]">
+          Christkindl
+          <br />
+          Marathon <span className="font-serif text-[0.95rem] normal-case text-muted">’{EVENT.year.slice(2)}</span>
         </div>
       </div>
     )
