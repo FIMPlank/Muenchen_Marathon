@@ -4,7 +4,17 @@ import { EVENT } from '../../lib/brand'
  * Event wordmark. "compact" = one line for headers; "stacked" = hero lockup.
  * Wide heavy grotesk + race-red rule + editorial serif city line.
  */
-export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'compact' | 'stacked'; className?: string }) {
+export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'compact' | 'rail' | 'stacked'; className?: string }) {
+  if (variant === 'rail')
+    return (
+      <div className={`flex items-center gap-3 ${className}`}>
+        <Mark size={40} />
+        <div className="leading-none">
+          <div className="font-display text-[1.02rem] leading-[0.95]">Christkindl<br />Marathon</div>
+          <div className="mt-1.5 font-serif text-[0.9rem] leading-none text-muted">München · {EVENT.year}</div>
+        </div>
+      </div>
+    )
   if (variant === 'compact')
     return (
       <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>

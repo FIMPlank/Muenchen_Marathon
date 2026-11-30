@@ -29,7 +29,7 @@ export function SideRail() {
     >
       <div className="flex justify-center px-5 xl:justify-start">
         <span className="xl:hidden"><Mark size={42} /></span>
-        <Wordmark className="hidden xl:flex" />
+        <Wordmark variant="rail" className="hidden xl:flex" />
       </div>
 
       <nav className="mt-10 flex flex-col gap-1.5 px-3 xl:px-4" aria-label="Navigation">
