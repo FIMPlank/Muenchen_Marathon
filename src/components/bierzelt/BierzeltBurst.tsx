@@ -44,7 +44,7 @@ export function BierzeltBurst() {
         </div>
       )}
       <div className="bz-burst-body" style={reduced ? { animation: 'none' } : undefined}>
-        <Mascot size={112} cheer />
+        <Mascot size={128} cheer />
         <div className="bz-burst-text">{orFallback(t(c.key as StringKey), c.key, c.fb)}</div>
         <div className="bz-burst-sub">EIN PROSIT!</div>
       </div>
