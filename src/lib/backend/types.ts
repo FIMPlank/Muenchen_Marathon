@@ -61,6 +61,8 @@ export interface Snapshot {
 
 export interface SubscribeHandlers {
   profiles?: (c: Change<Profile>) => void
+  /** key for delete = String(stop.id) */
+  stops?: (c: Change<Stop>) => void
   checklist?: (c: Change<ChecklistEntry>) => void
   /** key for delete = user_id */
   locations?: (c: Change<LocationRow>) => void
@@ -93,6 +95,15 @@ export interface UploadPhotoInput {
   created_at: string
 }
 
+/** admin: editable fields of a checkpoint (id/order are managed by the backend) */
+export interface StopInput {
+  name: string
+  subtitle: string | null
+  lat: number
+  lng: number
+  radius_m: number
+}
+
 export interface Backend {
   mode: 'supabase' | 'demo'
   /** returns the current member profile if a session exists on this device AND the user has joined */
@@ -119,4 +130,14 @@ export interface Backend {
   /** displayable URL (signed URL in supabase, object URL in demo) */
   photoUrl(photo: Photo): Promise<string>
   deletePhoto(photo: Photo): Promise<void>
+
+  // ---- admin (no extra login: any joined member may use these) ----
+  /** id null = append a new checkpoint at the end of the route */
+  adminUpsertStop(id: number | null, input: StopInput): Promise<Stop>
+  /** removes the checkpoint + its Glühwein/check-in entries; photos/treats keep stop_id = null; order is re-compacted */
+  adminDeleteStop(id: number): Promise<void>
+  /** ids in the new route order (must contain every stop id) */
+  adminReorderStops(ids: number[]): Promise<void>
+  /** removes a member's profile and ALL their data (entries, location, photo rows + files) */
+  adminDeleteMember(userId: string): Promise<void>
 }

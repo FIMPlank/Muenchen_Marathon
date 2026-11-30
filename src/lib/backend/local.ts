@@ -22,13 +22,14 @@ import {
   type LocationRow,
   type Photo,
   type Profile,
+  type Stop,
   type SubscribeHandlers,
 } from './types'
 
 const P = 'cmm.demo.'
 const SESSION_KEY = 'cmm.demo.session'
-type TableName = 'profiles' | 'checklist' | 'locations' | 'photos'
-type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo }
+type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops'
+type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo; stops: Stop }
 type Msg = { table: TableName; change: Change<RowOf[TableName]> }
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms + Math.random() * 60))
@@ -54,6 +55,16 @@ function read<T extends TableName>(t: T): Record<string, RowOf[T]> {
 function write<T extends TableName>(t: T, data: Record<string, RowOf[T]>) {
   localStorage.setItem(P + t, JSON.stringify(data))
 }
+/** stops are a stored table (editable by admin), seeded from SEED_STOPS on first use */
+function readStops(): Record<string, Stop> {
+  try {
+    if (localStorage.getItem(P + 'stops') == null) write('stops', Object.fromEntries(SEED_STOPS.map((x) => [String(x.id), x])))
+  } catch {
+    return Object.fromEntries(SEED_STOPS.map((x) => [String(x.id), x]))
+  }
+  return read('stops')
+}
+const sortedStops = (rows: Record<string, Stop>) => Object.values(rows).sort((a, b) => a.order - b.order)
 
 export function createLocalBackend(): Backend {
   const blobStore = createStore('cmm-demo-photos', 'blobs')
@@ -73,7 +84,7 @@ export function createLocalBackend(): Backend {
     window.addEventListener('storage', (e) => {
       if (!e.key?.startsWith(P)) return
       const table = e.key.slice(P.length) as TableName
-      if (!['profiles', 'checklist', 'locations', 'photos'].includes(table)) return
+      if (!['profiles', 'checklist', 'locations', 'photos', 'stops'].includes(table)) return
       const oldV: Record<string, unknown> = JSON.parse(e.oldValue || '{}')
       const newV: Record<string, unknown> = JSON.parse(e.newValue || '{}')
       for (const [k, v] of Object.entries(newV))
@@ -165,7 +176,7 @@ export function createLocalBackend(): Backend {
       await delay()
       return {
         profiles: Object.values(read('profiles')),
-        stops: SEED_STOPS,
+        stops: sortedStops(readStops()),
         checklist: Object.values(read('checklist')),
         locations: Object.values(read('locations')),
         photos: Object.values(read('photos')),
@@ -284,6 +295,115 @@ export function createLocalBackend(): Backend {
       if (u) URL.revokeObjectURL(u)
       urlCache.delete(photo.id)
       emit({ table: 'photos', change: { type: 'delete', key: photo.id } })
+    },
+
+    // ---- admin (any joined member; mirrors the marathon.admin_* SQL functions) ----
+    async adminUpsertStop(id, input) {
+      await delay()
+      requireMember()
+      const rows = readStops()
+      const list = Object.values(rows)
+      let stop: Stop
+      if (id == null) {
+        stop = {
+          id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1,
+          order: list.reduce((m, x) => Math.max(m, x.order), 0) + 1,
+          ...input,
+        }
+      } else {
+        const cur = rows[String(id)]
+        if (!cur) throw new BackendError('unknown', 'stop not found')
+        stop = { ...cur, ...input }
+      }
+      rows[String(stop.id)] = stop
+      write('stops', rows)
+      emit({ table: 'stops', change: { type: 'upsert', row: stop } })
+      return stop
+    },
+
+    async adminDeleteStop(id) {
+      await delay()
+      requireMember()
+      const rows = readStops()
+      if (!rows[String(id)]) return
+      // Glühwein/check-ins need a stop → remove them; treats + photos keep stop_id = null
+      const entries = read('checklist')
+      for (const [k, e] of Object.entries(entries)) {
+        if (e.stop_id !== id) continue
+        if (e.kind === 'treat') {
+          entries[k] = { ...e, stop_id: null }
+          emit({ table: 'checklist', change: { type: 'upsert', row: entries[k] } })
+        } else {
+          delete entries[k]
+          emit({ table: 'checklist', change: { type: 'delete', key: k } })
+        }
+      }
+      write('checklist', entries)
+      const photos = read('photos')
+      for (const [k, p] of Object.entries(photos))
+        if (p.stop_id === id) {
+          photos[k] = { ...p, stop_id: null }
+          emit({ table: 'photos', change: { type: 'upsert', row: photos[k] } })
+        }
+      write('photos', photos)
+      delete rows[String(id)]
+      emit({ table: 'stops', change: { type: 'delete', key: String(id) } })
+      sortedStops(rows).forEach((x, i) => {
+        if (x.order !== i + 1) {
+          rows[String(x.id)] = { ...x, order: i + 1 }
+          emit({ table: 'stops', change: { type: 'upsert', row: rows[String(x.id)] } })
+        }
+      })
+      write('stops', rows)
+    },
+
+    async adminReorderStops(ids) {
+      await delay()
+      requireMember()
+      const rows = readStops()
+      const keys = Object.keys(rows).sort()
+      if (ids.length !== keys.length || [...ids].map(String).sort().join() !== keys.join())
+        throw new BackendError('unknown', 'reorder must contain every stop exactly once')
+      ids.forEach((id, i) => {
+        const x = rows[String(id)]
+        if (x.order !== i + 1) {
+          rows[String(id)] = { ...x, order: i + 1 }
+          emit({ table: 'stops', change: { type: 'upsert', row: rows[String(id)] } })
+        }
+      })
+      write('stops', rows)
+    },
+
+    async adminDeleteMember(userId) {
+      await delay()
+      requireMember()
+      const photos = read('photos')
+      for (const [k, p] of Object.entries(photos))
+        if (p.user_id === userId) {
+          delete photos[k]
+          await idbDel(p.storage_path, blobStore).catch(() => {})
+          emit({ table: 'photos', change: { type: 'delete', key: k } })
+        }
+      write('photos', photos)
+      const entries = read('checklist')
+      for (const [k, e] of Object.entries(entries))
+        if (e.user_id === userId) {
+          delete entries[k]
+          emit({ table: 'checklist', change: { type: 'delete', key: k } })
+        }
+      write('checklist', entries)
+      const locs = read('locations')
+      if (locs[userId]) {
+        delete locs[userId]
+        write('locations', locs)
+        emit({ table: 'locations', change: { type: 'delete', key: userId } })
+      }
+      const profiles = read('profiles')
+      if (profiles[userId]) {
+        delete profiles[userId]
+        write('profiles', profiles)
+        emit({ table: 'profiles', change: { type: 'delete', key: userId } })
+      }
     },
   }
   return backend

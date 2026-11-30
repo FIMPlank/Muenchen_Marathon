@@ -193,6 +193,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_upsert_stop: {
+        Args: { p_id: number | null; p_name: string; p_subtitle: string | null; p_lat: number; p_lng: number; p_radius: number }
+        Returns: {
+          id: number
+          lat: number
+          lng: number
+          name: string
+          order: number
+          radius_m: number
+          subtitle: string | null
+        }
+      }
+      admin_delete_stop: { Args: { p_id: number }; Returns: undefined }
+      admin_reorder_stops: { Args: { p_ids: number[] }; Returns: undefined }
+      admin_delete_member: { Args: { p_user: string }; Returns: undefined }
       is_member: { Args: never; Returns: boolean }
       join_group: {
         Args: { p_code: string; p_color?: string; p_display_name: string; p_emoji?: string }

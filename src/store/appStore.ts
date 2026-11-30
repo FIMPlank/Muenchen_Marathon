@@ -5,7 +5,7 @@ import { SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
 
-export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games'
+export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games' | 'admin'
 export interface Toast {
   id: string
   text: string
@@ -152,7 +152,17 @@ export const useApp = create<AppState>((set, get) => ({
   },
   startRealtime() {
     return backend.subscribe({
-      profiles: (c) => set((s) => ({ profiles: applyChange(s.profiles, c, (r) => r.id) })),
+      profiles: (c) => {
+        set((s) => ({ profiles: applyChange(s.profiles, c, (r) => r.id) }))
+        // my account was removed by an admin → back to the join screen
+        if (c.type === 'delete' && c.key === get().me?.id) set({ me: null, tab: 'map' })
+      },
+      stops: (c) =>
+        set((s) => {
+          const rest = s.stops.filter((x) => String(x.id) !== (c.type === 'delete' ? c.key : String(c.row.id)))
+          const next = c.type === 'upsert' ? [...rest, c.row] : rest
+          return { stops: next.sort((a, b) => a.order - b.order), selectedStopId: c.type === 'delete' && String(s.selectedStopId) === c.key ? null : s.selectedStopId }
+        }),
       checklist: (c) => set((s) => ({ checklist: applyChange(s.checklist, c, (r) => r.id) })),
       locations: (c) => set((s) => ({ locations: applyChange(s.locations, c, (r) => r.user_id) })),
       photos: (c) => set((s) => ({ photos: applyChange(s.photos, c, (r) => r.id) })),

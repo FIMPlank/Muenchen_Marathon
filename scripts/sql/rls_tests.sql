@@ -93,8 +93,32 @@ select pg_temp.expect_fail(:A, $q$insert into storage.objects (bucket_id, name) 
 select pg_temp.expect_fail(:C, $q$insert into storage.objects (bucket_id, name) values ('marathon-photos', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc/x.jpg')$q$, 'non-member cannot upload');
 select pg_temp.expect_count(:B, $q$select 1 from storage.objects where bucket_id = 'marathon-photos'$q$, 1, 'B can read A''s photo object');
 select pg_temp.expect_count(:C, $q$select 1 from storage.objects where bucket_id = 'marathon-photos'$q$, 0, 'non-member cannot read photo objects');
-select pg_temp.exec_as(:B, $q$delete from storage.objects where bucket_id = 'marathon-photos'$q$, 'B tries deleting A''s object');
+select pg_temp.exec_as(:C, $q$delete from storage.objects where bucket_id = 'marathon-photos'$q$, 'non-member tries deleting A''s object');
 select pg_temp.expect_count(:A, $q$select 1 from storage.objects where bucket_id = 'marathon-photos'$q$, 1, '… and it survives');
+select pg_temp.exec_as(:B, $q$delete from storage.objects where bucket_id = 'marathon-photos'$q$, 'member B deletes A''s object (admin cleanup)');
+select pg_temp.expect_count(:A, $q$select 1 from storage.objects where bucket_id = 'marathon-photos'$q$, 0, '… admin cleanup removed it');
+
+
+-- ── admin functions (any member, no extra login) ──
+select pg_temp.expect_fail(:C, $q$select marathon.admin_upsert_stop(null, 'Hack', null, 48.1, 11.5, 50)$q$, 'non-member cannot add stop');
+select pg_temp.expect_fail(:C, $q$select marathon.admin_delete_member('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')$q$, 'non-member cannot delete member');
+select pg_temp.expect_fail(:A, $q$insert into marathon.stops (id, "order", name, lat, lng) values (99, 99, 'x', 48, 11)$q$, 'direct stop insert blocked');
+select pg_temp.exec_as(:A, $q$select marathon.admin_upsert_stop(null, ' Sendlinger Tor ', 'Neuer Markt', 48.1339, 11.5670, 60)$q$, 'A adds checkpoint 10');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 10 and "order" = 10 and name = 'Sendlinger Tor'$q$, 1, 'new stop appended at end');
+select pg_temp.exec_as(:B, $q$select marathon.admin_upsert_stop(10, 'Sendlinger Tor Markt', null, 48.134, 11.567, 70)$q$, 'B renames it');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where id = 10 and subtitle is null and radius_m = 70$q$, 1, 'rename/radius saved');
+select pg_temp.expect_fail(:A, $q$select marathon.admin_reorder_stops(array[1,2,3])$q$, 'reorder with missing ids rejected');
+select pg_temp.exec_as(:A, $q$select marathon.admin_reorder_stops(array[10,1,2,3,4,5,6,7,8,9])$q$, 'A moves stop 10 to the front');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops where (id = 10 and "order" = 1) or (id = 9 and "order" = 10)$q$, 2, 'order updated');
+select pg_temp.exec_as(:B, $q$insert into marathon.checklist_entries (user_id, stop_id, kind) values (auth.uid(), 2, 'checkin')$q$, 'B checks in at stop 2');
+select pg_temp.exec_as(:B, $q$insert into marathon.checklist_entries (user_id, stop_id, kind, label) values (auth.uid(), 2, 'treat', 'Crêpe')$q$, 'B logs treat at stop 2');
+select pg_temp.exec_as(:A, $q$select marathon.admin_delete_stop(2)$q$, 'A deletes stop 2');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where stop_id = 2$q$, 0, 'entries at stop 2 gone');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where kind = 'treat' and label = 'Crêpe' and stop_id is null$q$, 1, 'treat kept without stop');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.stops s join generate_series(1, 9) g on g = s."order"$q$, 9, 'order compacted to 1..9');
+select pg_temp.exec_as(:A, $q$select marathon.admin_delete_member('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')$q$, 'A deletes member B');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.profiles where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$q$, 0, 'B profile gone');
+select pg_temp.expect_count(:A, $q$select 1 from marathon.checklist_entries where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$q$, 0, 'B entries gone');
 
 -- ── anon role is locked out ──
 do $$ begin
@@ -113,6 +137,13 @@ do $$ declare n int; begin
     and tablename in ('profiles', 'checklist_entries', 'locations', 'photos');
   if n <> 4 then raise exception 'TEST FAILED: realtime publication has % of 4 tables', n; end if;
   raise notice 'ok  – realtime publication includes 4 tables';
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'marathon' and tablename = 'stops') then
+    raise exception 'TEST FAILED: stops not in realtime publication';
+  end if;
+  if not exists (select 1 from auth.users where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
+    raise exception 'TEST FAILED: admin_delete_member removed the auth user';
+  end if;
+  raise notice 'ok  – stops are realtime; auth user kept after member delete';
 end $$;
 rollback;
 
