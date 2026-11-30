@@ -6,7 +6,7 @@ import { useT } from '../i18n'
 
 const ARM_MS = 3000
 
-/** "I'm lost" – first tap arms (3 s, countdown ring), second tap broadcasts my position to everyone */
+/** SOS · "I'm lost": first tap arms (3 s, countdown ring), second tap broadcasts my position to everyone */
 export function RegroupButton({ className = '' }: { className?: string }) {
   const t = useT()
   const [armed, setArmed] = useState(false)
@@ -17,9 +17,6 @@ export function RegroupButton({ className = '' }: { className?: string }) {
     const id = setTimeout(() => setArmed(false), ARM_MS)
     return () => clearTimeout(id)
   }, [armed])
-
-  // optional key (added to strings.ts by the parent); fall back gracefully
-  const confirmLabel = t('regroupConfirm')
 
   async function onTap() {
     const s = useApp.getState()
@@ -46,45 +43,44 @@ export function RegroupButton({ className = '' }: { className?: string }) {
     }
   }
 
+  const R = 22
+  const C = 2 * Math.PI * R
   return (
     <button
       data-testid="btn-regroup"
       onClick={onTap}
       disabled={busy}
       aria-label={t('regroup')}
-      className={`relative flex h-[60px] items-center overflow-hidden rounded-full text-white transition-[width,box-shadow] duration-300 ease-[var(--ease-out-expo)] active:scale-95 disabled:opacity-60 ${
-        armed ? 'w-[min(300px,calc(100vw-24px))] shadow-[0_0_0_4px_rgba(255,107,107,.25),0_16px_36px_-10px_rgba(229,56,59,.95)]' : 'w-[60px] shadow-[0_14px_30px_-10px_rgba(229,56,59,.85)]'
+      className={`relative flex h-[60px] items-center overflow-hidden rounded-full bg-race-500 text-white ring-2 ring-paper/90 transition-[width,box-shadow,background-color] duration-300 ease-[var(--ease-out-expo)] hover:bg-race-400 active:scale-95 disabled:opacity-60 ${
+        armed ? 'w-[min(292px,calc(100vw-24px))] shadow-[0_0_0_7px_rgba(255,61,46,.22),0_18px_36px_-12px_rgba(255,61,46,.95)]' : 'w-[60px] shadow-[0_16px_32px_-12px_rgba(255,61,46,.9)]'
       } ${className}`}
-      style={{ background: 'var(--wine-gradient)' }}
     >
-      {/* gloss + hairline */}
-      <span className="pointer-events-none absolute inset-0 rounded-full border border-white/35" />
-      <span className="pointer-events-none absolute inset-x-2 top-0.5 h-1/2 rounded-full bg-gradient-to-b from-white/30 to-transparent" />
-      <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center">
+      <span className="relative flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center gap-0.5">
         {armed && (
-          <svg className="absolute inset-1.5" viewBox="0 0 48 48" aria-hidden>
-            <circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="3" />
+          <svg className="absolute inset-[5px]" viewBox="0 0 50 50" aria-hidden>
+            <circle cx="25" cy="25" r={R} fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" />
             <circle
-              cx="24"
-              cy="24"
-              r="21"
+              cx="25"
+              cy="25"
+              r={R}
               fill="none"
               stroke="#fff"
-              strokeWidth="3"
+              strokeWidth="2.5"
               strokeLinecap="round"
-              strokeDasharray={2 * Math.PI * 21}
-              transform="rotate(-90 24 24)"
+              strokeDasharray={C}
+              transform="rotate(-90 25 25)"
               style={{ animation: `cmm-countdown ${ARM_MS}ms linear forwards` }}
             />
           </svg>
         )}
-        <Siren size={26} strokeWidth={2.3} className={armed ? 'animate-pulse' : ''} />
+        <Siren size={armed ? 22 : 20} strokeWidth={2.3} className={armed ? 'animate-pulse' : ''} />
+        {!armed && <span className="font-condensed text-[0.6rem] leading-none tracking-[0.16em]">SOS</span>}
       </span>
-      <span className={`whitespace-nowrap pr-5 text-left leading-tight transition-opacity duration-200 ${armed ? 'opacity-100' : 'opacity-0'}`}>
-        <span className="block text-[0.95rem] font-bold">{confirmLabel}</span>
-        <span className="block text-[0.72rem] font-medium text-white/80">{t('regroup')}</span>
+      <span className={`min-w-0 pr-5 text-left leading-tight transition-opacity duration-200 ${armed ? 'opacity-100' : 'opacity-0'}`}>
+        <span className="block truncate font-condensed text-[0.92rem] tracking-[0.06em]">{t('regroupConfirm')}</span>
+        <span className="block truncate font-serif text-[0.9rem] text-white/85">{t('regroup')}</span>
       </span>
-      <style>{`@keyframes cmm-countdown { from { stroke-dashoffset: 0 } to { stroke-dashoffset: ${2 * Math.PI * 21} } }`}</style>
+      <style>{`@keyframes cmm-countdown { from { stroke-dashoffset: 0 } to { stroke-dashoffset: ${C} } }`}</style>
     </button>
   )
 }

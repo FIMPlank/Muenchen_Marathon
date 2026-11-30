@@ -3,7 +3,7 @@ import L from 'leaflet'
 import { Circle, Marker } from 'react-leaflet'
 import { useApp } from '../../store/appStore'
 
-/** Apple-style blue dot with pulsing halo + subtle accuracy circle */
+/** Weißblau "you are here": sky dot, paper ring, breathing halo + subtle accuracy circle */
 export function MyPositionMarker() {
   const pos = useApp((s) => s.myPosition)
   const icon = useMemo(
@@ -22,7 +22,7 @@ export function MyPositionMarker() {
       <Circle
         center={[pos.lat, pos.lng]}
         radius={Math.min(pos.accuracy, 300)}
-        pathOptions={{ color: '#0a84ff', weight: 1, opacity: 0.45, fillColor: '#0a84ff', fillOpacity: 0.1 }}
+        pathOptions={{ color: '#6db7ff', weight: 1, opacity: 0.5, fillColor: '#3e9bf7', fillOpacity: 0.1 }}
         interactive={false}
       />
       <Marker position={[pos.lat, pos.lng]} icon={icon} zIndexOffset={900} interactive={false} keyboard={false} />

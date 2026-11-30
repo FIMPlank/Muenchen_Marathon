@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Flag, Footprints, LocateFixed, Navigation, Route, Users } from 'lucide-react'
+import { Check, LocateFixed, Navigation, Route, Users } from 'lucide-react'
 import L from 'leaflet'
 import { createPortal } from 'react-dom'
 import { AttributionControl, MapContainer, TileLayer, useMapEvents } from 'react-leaflet'
 import '../components/map/map.css'
-import { useApp, stopStatuses } from '../store/appStore'
+import { useApp, stopStatuses, type StopStatus } from '../store/appStore'
 import { useAgo, useT } from '../i18n'
 import { fetchWalkingRoute, type LatLng } from '../lib/route'
 import { distanceM, formatDistance } from '../lib/geo'
+import { bibNumbers, clock, courseKm, formatKm } from '../lib/brand'
+import { config } from '../config'
+import { useWide, useMediaQuery } from '../hooks/useMediaQuery'
 import { StopMarker } from '../components/map/StopMarker'
 import { PersonMarker } from '../components/map/PersonMarker'
 import { MyPositionMarker } from '../components/map/MyPositionMarker'
@@ -18,12 +21,14 @@ import { RegroupButton } from '../components/RegroupButton'
 import type { Stop } from '../lib/backend/types'
 
 const MUNICH: LatLng = [48.1372, 11.5795]
-/** keep markers clear of the floating controls (right column, bottom card) */
-const FIT_PADDING = { paddingTopLeft: [28, 120] as L.PointTuple, paddingBottomRight: [86, 300] as L.PointTuple }
+const two = (n: number) => String(n).padStart(2, '0')
 
+/** "Strecke": live race-course broadcast view. Phone = floating card; ≥768px = race panel inside the map. */
 export function MapScreen() {
   const t = useT()
   const ago = useAgo()
+  const wide = useWide()
+  const large = useMediaQuery('(min-width: 1024px)')
   const stops = useApp((s) => s.stops)
   const checklist = useApp((s) => s.checklist)
   const me = useApp((s) => s.me)
@@ -42,6 +47,15 @@ export function MapScreen() {
   const [zoom, setZoom] = useState(14)
   const fitted = useRef(false)
 
+  const panelW = large ? 384 : 316
+  const fitPadding = useMemo(
+    () =>
+      wide
+        ? { paddingTopLeft: [panelW + 56, 56] as L.PointTuple, paddingBottomRight: [96, 56] as L.PointTuple }
+        : { paddingTopLeft: [28, 130] as L.PointTuple, paddingBottomRight: [88, 320] as L.PointTuple },
+    [wide, panelW],
+  )
+
   // tick for "vor 2 Min." labels + stale fading
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000)
@@ -52,6 +66,18 @@ export function MapScreen() {
   const status = useMemo(() => stopStatuses(sortedStops, checklist, me?.id), [sortedStops, checklist, me?.id])
   const finishId = sortedStops[sortedStops.length - 1]?.id
   const nextStop = sortedStops.find((s) => status[s.id] === 'current') ?? null
+  const doneCount = sortedStops.filter((s) => status[s.id] === 'done').length
+  const bibs = useMemo(() => bibNumbers(profiles), [profiles])
+  const km = useMemo(() => courseKm(sortedStops), [sortedStops])
+  // my split per checkpoint: first check-in / Glühwein time
+  const splits = useMemo(() => {
+    const out: Record<number, string> = {}
+    for (const c of Object.values(checklist)) {
+      if (c.user_id !== me?.id || c.kind === 'treat' || c.stop_id == null) continue
+      if (!out[c.stop_id] || c.created_at < out[c.stop_id]) out[c.stop_id] = c.created_at
+    }
+    return out
+  }, [checklist, me?.id])
 
   // route: fetch once per stop set
   const stopsKey = sortedStops.map((s) => `${s.lat},${s.lng}`).join(';')
@@ -69,8 +95,8 @@ export function MapScreen() {
   useEffect(() => {
     if (!map || fitted.current || !sortedStops.length) return
     fitted.current = true
-    map.fitBounds(L.latLngBounds(sortedStops.map((s) => [s.lat, s.lng] as LatLng)), FIT_PADDING)
-  }, [map, sortedStops])
+    map.fitBounds(L.latLngBounds(sortedStops.map((s) => [s.lat, s.lng] as LatLng)), fitPadding)
+  }, [map, sortedStops, fitPadding])
 
   // external focus requests (regroup "show", lists)
   useEffect(() => {
@@ -78,10 +104,10 @@ export function MapScreen() {
     map.flyTo([mapFocus.lat, mapFocus.lng], mapFocus.zoom ?? 17, { duration: 0.8 })
   }, [map, mapFocus])
 
-  // map lives in a hidden container while other tabs are open → fix size when it reappears
+  // map lives in a hidden container while other tabs are open; layout also changes at breakpoints
   useEffect(() => {
     if (map && tab === 'map') setTimeout(() => map.invalidateSize(), 50)
-  }, [map, tab])
+  }, [map, tab, wide])
 
   const people = useMemo(
     () =>
@@ -91,6 +117,7 @@ export function MapScreen() {
         .map((l) => ({ loc: l, profile: profiles[l.user_id]! })),
     [locations, profiles, me?.id, myPos],
   )
+  const liveRunners = Object.values(locations).filter((l) => now - new Date(l.updated_at).getTime() < config.staleAfterMs).length
 
   function centerOnMe() {
     if (!map) return
@@ -104,10 +131,15 @@ export function MapScreen() {
     const pts: LatLng[] = sortedStops.map((s) => [s.lat, s.lng])
     for (const l of Object.values(locations)) pts.push([l.lat, l.lng])
     if (myPos) pts.push([myPos.lat, myPos.lng])
-    if (pts.length) map.flyToBounds(L.latLngBounds(pts), { ...FIT_PADDING, duration: 0.7 })
+    if (pts.length) map.flyToBounds(L.latLngBounds(pts), { ...fitPadding, duration: 0.7 })
   }
 
+  const openNav = (s: Stop) => {
+    navigator.vibrate?.(10)
+    setNavStop(s)
+  }
   const dist = nextStop && myPos ? distanceM(myPos, nextStop) : null
+  const walk = dist != null ? t('minutesShort', { n: Math.max(1, Math.round(dist / 80)) }) : null
 
   return (
     <div className="cmm-map absolute inset-0" data-testid="map">
@@ -119,97 +151,110 @@ export function MapScreen() {
           className="map-tiles-premium"
           maxZoom={19}
         />
-        <AttributionControl position="topleft" prefix={false} />
+        <AttributionControl key={wide ? 'w' : 'n'} position={wide ? 'bottomright' : 'topleft'} prefix={false} />
         <RouteLine points={route.points} stops={sortedStops} currentStopId={nextStop?.id ?? null} />
         {sortedStops.map((s) => (
-          <StopMarker key={s.id} stop={s} status={status[s.id] ?? 'upcoming'} isFinish={s.id === finishId} onSelect={selectStop} compact={zoom < 15} />
+          <StopMarker key={s.id} stop={s} status={status[s.id] ?? 'upcoming'} isFinish={s.id === finishId} onSelect={selectStop} compact={zoom < 15} finishLabel={t('mapFinish')} />
         ))}
         {people.map(({ loc, profile }) => (
-          <PersonMarker key={loc.user_id} loc={loc} profile={profile} now={now} agoLabel={ago(loc.updated_at, now)} isMe={profile.id === me?.id} />
+          <PersonMarker key={loc.user_id} loc={loc} profile={profile} now={now} agoLabel={ago(loc.updated_at, now)} isMe={profile.id === me?.id} bib={bibs[profile.id]} />
         ))}
         <MyPositionMarker />
         <ZoomWatcher onZoom={setZoom} />
       </MapContainer>
 
-      {/* soft vignette so floating chrome reads well over the map */}
-      <div className="pointer-events-none absolute inset-0 z-[400] bg-[radial-gradient(130%_90%_at_50%_45%,transparent_55%,rgba(4,7,15,.55)_100%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[400] h-40 bg-gradient-to-b from-night-950/70 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[400] h-72 bg-gradient-to-t from-night-950/80 via-night-950/30 to-transparent" />
+      {/* vignettes so floating chrome reads well over the map */}
+      <div className="pointer-events-none absolute inset-0 z-[400] bg-[radial-gradient(120%_90%_at_60%_45%,transparent_55%,rgba(5,7,11,.6)_100%)]" />
+      {!wide && <div className="pointer-events-none absolute inset-x-0 top-0 z-[400] h-36 bg-gradient-to-b from-ink-950/75 to-transparent" />}
+      {!wide && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[400] h-80 bg-gradient-to-t from-ink-950/85 via-ink-950/35 to-transparent" />}
+      {wide && <div className="pointer-events-none absolute inset-y-0 left-0 z-[400] w-[440px] bg-gradient-to-r from-ink-950/70 to-transparent" />}
 
-      {/* right column controls */}
-      <div className="glass-strong absolute right-3 z-[900] flex flex-col gap-0.5 rounded-[1.4rem] p-1" style={{ top: 'calc(var(--chrome-top) + 8px)' }}>
-        <MapButton testId="btn-center-me" icon={<LocateFixed size={22} strokeWidth={2.2} />} label={t('centerOnMe')} onClick={centerOnMe} />
-        <div className="mx-3 h-px bg-white/10" />
-        <MapButton testId="btn-show-all" icon={<Users size={22} strokeWidth={2.2} />} label={t('showEveryone')} onClick={showEveryone} />
+      {/* map controls: top-right */}
+      <div
+        className="chrome absolute right-3 z-[900] flex flex-col rounded-[1.25rem] p-1 md:right-6"
+        style={wide ? { bottom: 40 } : { top: 'calc(var(--chrome-top) + 8px)' }}
+      >
+        <MapButton testId="btn-center-me" icon={<LocateFixed size={21} strokeWidth={2.1} />} label={t('centerOnMe')} onClick={centerOnMe} />
+        <div className="mx-3 h-px bg-paper/10" />
+        <MapButton testId="btn-show-all" icon={<Users size={21} strokeWidth={2.1} />} label={t('showEveryone')} onClick={showEveryone} />
       </div>
 
-      {route.fallback && route.points.length > 1 && (
-        <div
-          className="pointer-events-none absolute left-3 z-[900] flex items-center gap-1.5 rounded-full border border-white/10 bg-night-950/70 px-2.5 py-1 text-[0.7rem] font-medium text-fog backdrop-blur-md"
-          style={{ top: 'calc(var(--chrome-top) + 30px)' }}
-        >
-          <Route size={12} /> {t('routeFallback')}
-        </div>
-      )}
-
-      {/* bottom: regroup + next stop card */}
-      <div className="pointer-events-none absolute inset-x-0 z-[900] mx-auto flex max-w-xl flex-col gap-3 px-3" style={{ bottom: 'calc(var(--chrome-bottom) + 2px)' }}>
-        <div className="pointer-events-auto self-start">
-          <RegroupButton />
-        </div>
-        <div className="glass-strong pointer-events-auto rounded-[1.6rem] p-3.5 pt-3">
-          {/* tour progress */}
-          <div className="mb-3 flex gap-1" aria-hidden>
-            {sortedStops.map((s) => (
-              <span
-                key={s.id}
-                className={`h-1 flex-1 rounded-full transition-colors duration-500 ${
-                  status[s.id] === 'done' ? 'bg-pine-400' : status[s.id] === 'current' ? 'bg-gold-400 shadow-[0_0_10px_rgba(240,196,96,.8)]' : 'bg-white/12'
-                }`}
-              />
-            ))}
-          </div>
-          {nextStop ? (
-            <div className="flex items-center gap-3">
-              <button className="pressable min-w-0 flex-1 text-left" onClick={() => selectStop(nextStop.id)} data-testid="next-stop">
-                <div className="eyebrow tnum flex items-center gap-1.5">
-                  {nextStop.id === finishId && <Flag size={12} strokeWidth={2.6} />}
-                  {t('nextStop')} · {nextStop.order}/{sortedStops.length}
-                </div>
-                <div className="mt-0.5 truncate font-display text-[1.4rem] font-semibold leading-tight">{nextStop.name}</div>
-                <div className="tnum mt-0.5 flex items-center gap-1.5 truncate text-[0.88rem] text-mist">
-                  {dist != null ? (
-                    <>
-                      <Footprints size={14} className="shrink-0 text-gold-300" />
-                      {formatDistance(dist)} · {t('minutesShort', { n: Math.max(1, Math.round(dist / 80)) })}
-                    </>
-                  ) : (
-                    <span className="truncate">{nextStop.subtitle}</span>
-                  )}
-                </div>
-              </button>
-              <button
-                className="btn-gold !h-[60px] shrink-0 !rounded-[1.15rem] !px-4"
-                onClick={() => {
-                  navigator.vibrate?.(10)
-                  setNavStop(nextStop)
-                }}
-                data-testid="btn-navigate"
-                aria-label={t('navigateTo', { name: nextStop.name })}
-              >
-                <Navigation size={21} strokeWidth={2.4} />
-                <span className="max-[369px]:hidden">{t('navigateNext')}</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-center gap-2 py-2">
-              <span className="font-display text-[1.5rem] font-semibold text-gold-gradient">{t('tourDone')}</span>
+      {wide ? (
+        <RacePanel
+          width={panelW}
+          stops={sortedStops}
+          status={status}
+          splits={splits}
+          nextStop={nextStop}
+          finishId={finishId}
+          doneCount={doneCount}
+          km={km}
+          runners={liveRunners}
+          dist={dist}
+          walk={walk}
+          fallback={route.fallback && route.points.length > 1}
+          onSelect={selectStop}
+          onNavigate={openNav}
+        />
+      ) : (
+        <>
+          {route.fallback && route.points.length > 1 && (
+            <div
+              className="pointer-events-none absolute left-3 z-[900] flex items-center gap-1.5 rounded-full bg-ink-950/70 px-2.5 py-1 font-condensed text-[0.62rem] tracking-[0.12em] text-faint backdrop-blur-md"
+              style={{ top: 'calc(var(--chrome-top) + 30px)' }}
+            >
+              <Route size={11} /> {t('routeFallback')}
             </div>
           )}
-        </div>
-      </div>
+          <div className="pointer-events-none absolute inset-x-0 z-[900] mx-auto flex max-w-xl flex-col gap-3 px-3" style={{ bottom: 'calc(var(--chrome-bottom) + 2px)' }}>
+            <div className="pointer-events-auto self-start">
+              <RegroupButton />
+            </div>
+            <div className="chrome pointer-events-auto overflow-hidden rounded-[1.5rem]">
+              <Segments stops={sortedStops} status={status} />
+              {nextStop ? (
+                <div className="flex items-stretch gap-3 p-3 pl-4">
+                  <button className="pressable flex min-w-0 flex-1 items-center gap-3.5 text-left" onClick={() => selectStop(nextStop.id)} data-testid="next-stop">
+                    <span className="flex w-[3.4rem] shrink-0 flex-col items-start">
+                      <span className="font-condensed text-[0.6rem] tracking-[0.18em] text-race-400">CP</span>
+                      <span className="numeral text-[2.7rem] text-paper">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="eyebrow block truncate !text-[0.62rem]">{t('mapNextCheckpoint')}</span>
+                      <span className="mt-1 block truncate font-display text-[1.3rem]">{nextStop.name}</span>
+                      <span className="mt-1 block truncate text-[0.85rem] text-muted">
+                        {dist != null ? (
+                          <span className="tnum">
+                            <b className="font-semibold text-paper">{formatDistance(dist)}</b> · {walk}
+                          </span>
+                        ) : (
+                          <span className="font-serif text-[0.98rem]">{nextStop.subtitle}</span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    className="btn-primary !h-auto !min-h-[60px] shrink-0 !rounded-[1.1rem] !px-4 max-[429px]:!w-[60px] max-[429px]:!px-0"
+                    onClick={() => openNav(nextStop)}
+                    data-testid="btn-navigate"
+                    aria-label={t('navigateTo', { name: nextStop.name })}
+                  >
+                    <Navigation size={19} strokeWidth={2.4} />
+                    <span className="max-[429px]:hidden">{t('navigateNext')}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-3 px-4 py-5">
+                  <span className="text-2xl">★</span>
+                  <span className="font-display text-[1.3rem] text-gold-400">{t('tourDone')}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
-      {/* sheets render on <body> so they sit above the floating header + dock */}
+      {/* sheets render on <body> so they sit above the rail / header / dock */}
       {createPortal(
         <>
           <StopSheet />
@@ -219,6 +264,204 @@ export function MapScreen() {
       )}
     </div>
   )
+}
+
+/** 9-segment course progress strip */
+function Segments({ stops, status, className = '' }: { stops: Stop[]; status: Record<number, StopStatus>; className?: string }) {
+  return (
+    <div className={`flex gap-[3px] ${className}`} aria-hidden>
+      {stops.map((s) => (
+        <span
+          key={s.id}
+          className={`h-[3px] flex-1 transition-colors duration-500 ${status[s.id] === 'done' ? 'bg-sky-400' : status[s.id] === 'current' ? 'bg-race-500' : 'bg-paper/12'}`}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** ≥768px: race panel floating at the left of the map */
+function RacePanel({
+  width,
+  stops,
+  status,
+  splits,
+  nextStop,
+  finishId,
+  doneCount,
+  km,
+  runners,
+  dist,
+  walk,
+  fallback,
+  onSelect,
+  onNavigate,
+}: {
+  width: number
+  stops: Stop[]
+  status: Record<number, StopStatus>
+  splits: Record<number, string>
+  nextStop: Stop | null
+  finishId: number | undefined
+  doneCount: number
+  km: number
+  runners: number
+  dist: number | null
+  walk: string | null
+  fallback: boolean
+  onSelect: (id: number) => void
+  onNavigate: (s: Stop) => void
+}) {
+  const t = useT()
+  return (
+    <section
+      className="chrome absolute left-6 z-[900] flex animate-rise flex-col overflow-hidden rounded-[1.6rem]"
+      style={{ width, top: 24, maxHeight: 'calc(100% - 48px)' }}
+      aria-label={t('mapCourse')}
+    >
+      {/* header */}
+      <div className="px-5 pt-5">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 eyebrow !text-paper-dim">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inset-0 animate-ping rounded-full bg-race-500 opacity-75" />
+              <span className="relative h-2 w-2 rounded-full bg-race-500" />
+            </span>
+            {t('mapLive')}
+          </span>
+          <BroadcastClock />
+        </div>
+        <div className="mt-4 grid grid-cols-3 divide-x divide-paper/10 border-y border-paper/10 py-3">
+          <PanelStat value={`${doneCount}`} of={`${stops.length}`} label={t('mapCheckpoints')} />
+          <PanelStat value={`${formatKm(km)}`} unit="km" label={t('mapCourse')} />
+          <PanelStat value={`${runners}`} label={t('mapRunners')} />
+        </div>
+      </div>
+
+      {/* next checkpoint */}
+      <div className="px-5 pb-5 pt-4">
+        <Segments stops={stops} status={status} className="mb-4" />
+        {nextStop ? (
+          <>
+            <button className="pressable flex w-full items-start gap-4 text-left" onClick={() => onSelect(nextStop.id)} data-testid="next-stop">
+              <span className="flex shrink-0 flex-col">
+                <span className="font-condensed text-[0.62rem] tracking-[0.2em] text-race-400">CP</span>
+                <span className="numeral text-[3rem] lg:text-[3.6rem]">{nextStop.id === finishId ? '★' : two(nextStop.order)}</span>
+              </span>
+              <span className="min-w-0 flex-1 pt-1">
+                <span className="eyebrow block !text-[0.62rem]">{t('mapNextCheckpoint')}</span>
+                <span className="mt-1.5 block font-display text-[1.45rem] leading-[0.95]">{nextStop.name}</span>
+                {nextStop.subtitle && <span className="mt-1.5 block truncate font-serif text-[1.02rem] text-paper-dim">{nextStop.subtitle}</span>}
+              </span>
+            </button>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex min-w-0 flex-1 gap-4 lg:gap-5">
+                <div className="whitespace-nowrap">
+                  <div className="numeral text-[1.1rem] lg:text-[1.25rem]">{dist != null ? formatDistance(dist) : '—'}</div>
+                  <div className="eyebrow mt-1 !text-[0.58rem]">{t('mapDistance')}</div>
+                </div>
+                <div className="whitespace-nowrap">
+                  <div className="numeral text-[1.1rem] lg:text-[1.25rem]">{walk ?? '—'}</div>
+                  <div className="eyebrow mt-1 !text-[0.58rem]">{t('mapWalk')}</div>
+                </div>
+              </div>
+              <button className="btn-primary !min-h-[54px] shrink-0 !px-4 lg:!px-5" onClick={() => onNavigate(nextStop)} data-testid="btn-navigate" aria-label={t('navigateTo', { name: nextStop.name })}>
+                <Navigation size={18} strokeWidth={2.4} /> {t('navigateNext')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="py-2">
+            <div className="font-display text-[1.6rem] text-gold-400">{t('tourDone')}</div>
+            <div className="mt-1 font-serif text-[1.05rem] text-paper-dim">{t('mapAllDone')}</div>
+          </div>
+        )}
+      </div>
+
+      {/* checkpoint list */}
+      <ol className="min-h-0 flex-1 overflow-y-auto border-t border-paper/10 py-1.5">
+        {stops.map((s) => {
+          const st = status[s.id]
+          const isFinish = s.id === finishId
+          return (
+            <li key={s.id}>
+              <button
+                onClick={() => onSelect(s.id)}
+                className={`group flex w-full items-center gap-3.5 px-5 py-2.5 text-left transition-colors hover:bg-paper/[0.04] ${st === 'current' ? 'bg-race-500/[0.08]' : ''}`}
+              >
+                <span className={`numeral w-6 text-[0.8rem] ${st === 'current' ? 'text-race-400' : 'text-faint'}`}>{two(s.order)}</span>
+                <Lozenge status={st} finish={isFinish} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-[0.95rem] font-semibold ${st === 'done' ? 'text-paper-dim' : 'text-paper'}`}>{s.name}</span>
+                  <span className="block truncate font-serif text-[0.9rem] text-muted">{s.subtitle}</span>
+                </span>
+                {st === 'done' ? (
+                  <span className="numeral flex items-center gap-1 text-[0.85rem] text-sky-300">
+                    <Check size={13} strokeWidth={3} />
+                    {splits[s.id] ? clock(splits[s.id]) : ''}
+                  </span>
+                ) : st === 'current' ? (
+                  <span className="rounded-md bg-race-500 px-1.5 py-0.5 font-condensed text-[0.6rem] tracking-[0.14em] text-white">{t('stopCurrent')}</span>
+                ) : null}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+
+      {/* footer: SOS */}
+      <div className="flex items-center gap-3 border-t border-paper/10 px-5 py-3.5">
+        <RegroupButton />
+        <div className="min-w-0 flex-1">
+          <div className="font-condensed text-[0.78rem] tracking-[0.12em]">{t('mapLost')}</div>
+          <div className="truncate font-serif text-[0.95rem] text-muted">{fallback ? t('routeFallback') : t('regroup')}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PanelStat({ value, of, unit, label }: { value: string; of?: string; unit?: string; label: string }) {
+  return (
+    <div className="min-w-0 px-3 first:pl-0">
+      <div className="numeral truncate text-[1.5rem]">
+        {value}
+        {of && <span className="ml-0.5 text-[0.55em] tracking-normal text-faint">/{of}</span>}
+        {unit && <span className="ml-1 text-[0.55em] tracking-normal text-faint">{unit}</span>}
+      </div>
+      <div className="eyebrow mt-1.5 truncate !text-[0.58rem]">{label}</div>
+    </div>
+  )
+}
+
+/** live race clock (HH:MM, ticking colon) */
+function BroadcastClock() {
+  const [d, setD] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setD(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return (
+    <span className="numeral text-[0.95rem] text-paper-dim" aria-label={`${hh}:${mm}`}>
+      {hh}
+      <span className={d.getSeconds() % 2 ? 'opacity-30' : ''}>:</span>
+      {mm}
+    </span>
+  )
+}
+
+function Lozenge({ status, finish }: { status: StopStatus | undefined; finish: boolean }) {
+  const cls =
+    status === 'done'
+      ? 'bg-sky-400'
+      : status === 'current'
+        ? 'bg-race-500 shadow-[0_0_0_3px_rgba(255,61,46,.25)]'
+        : finish
+          ? 'bg-[repeating-conic-gradient(#0a0d13_0%_25%,#f3eee4_0%_50%)] bg-[length:6px_6px] ring-1 ring-paper/70'
+          : 'bg-ink-950 ring-1 ring-paper/50'
+  return <span className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] ${cls}`} aria-hidden />
 }
 
 function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
@@ -233,10 +476,10 @@ function MapButton({ icon, label, onClick, testId }: { icon: ReactNode; label: s
       onClick={onClick}
       data-testid={testId}
       aria-label={label}
-      className="flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-snow transition active:scale-90 active:bg-white/10"
+      className="flex h-[60px] w-[62px] flex-col items-center justify-center gap-1.5 rounded-[1rem] text-paper transition hover:bg-paper/[0.06] active:scale-90"
     >
-      <span className="text-gold-300">{icon}</span>
-      <span className="max-w-[56px] truncate text-[0.62rem] font-semibold leading-none text-mist">{label}</span>
+      {icon}
+      <span className="max-w-[58px] truncate font-condensed text-[0.56rem] leading-none tracking-[0.1em] text-muted">{label}</span>
     </button>
   )
 }
