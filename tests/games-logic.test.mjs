@@ -1,6 +1,7 @@
 // node --experimental-strip-types tests/games-logic.test.mjs
 import assert from 'node:assert/strict'
-import { makeShoe, handValue, isBlackjack, dealerPlay, settle, dealerShouldHit, segmentAt, spinTo, shuffle, randInt, spinSlots, slotPayout, slotRtp, slotOdds, SLOT_JACKPOT } from '../src/lib/games/core.ts'
+import { makeShoe, handValue, isBlackjack, dealerPlay, settle, dealerShouldHit, segmentAt, spinTo, shuffle, randInt, spinSlots, slotPayout, slotRtp, slotOdds, SLOT_JACKPOT,
+  PAYLINES, VS_PAY, VS_SPECIAL, VS_TOP, vsEvaluate, vsSpin, vsAnticipation, simulate, gambleDraw, VS_STRIPS, VS_VOLLBILD_LOW, VS_VOLLBILD_HIGH } from '../src/lib/games/core.ts'
 
 let n = 0
 const c = (rank, suit = 'S') => ({ rank, suit, id: n++ })
@@ -83,17 +84,118 @@ test('slots: odds, no accidental triples, payouts, RTP', () => {
     } else {
       triples++
       assert.ok(isTriple)
-      if (s.kind === 'jackpot') { jackpots++; assert.equal(a, SLOT_JACKPOT); assert.equal(s.multiplier, 20); assert.equal(slotPayout(5, s), 100) }
+      if (s.kind === 'jackpot') { jackpots++; assert.equal(a, SLOT_JACKPOT); assert.equal(s.multiplier, 8); assert.equal(slotPayout(5, s), 40) }
       else { assert.notEqual(a, SLOT_JACKPOT); const m = a <= 2 ? 2 : a <= 4 ? 3 : 4; assert.equal(s.multiplier, m); assert.equal(slotPayout(10, s), 10 * m) }
     }
     paid += s.multiplier
   }
   const tr = triples / N, jr = jackpots / N
   console.log(`   triple ${tr.toFixed(4)} jackpot ${jr.toFixed(4)} near/loss ${(near / losses).toFixed(3)} RTP sim ${(paid / N).toFixed(3)} theory ${slotRtp().toFixed(3)}`)
-  assert.ok(Math.abs(tr - 0.3333) < 0.01, `triple rate ${tr}`)
-  assert.ok(Math.abs(jr - 0.025) < 0.004, `jackpot rate ${jr}`)
+  assert.ok(Math.abs(tr - 0.5) < 0.02, `triple rate ${tr}`)
+  assert.ok(Math.abs(jr - 0.0667) < 0.007, `jackpot rate ${jr}`)
   assert.ok(Math.abs(near / losses - 0.4) < 0.02)
-  assert.ok(Math.abs(slotOdds().pAnyTriple - 1 / 3) < 1e-9)
+  assert.ok(Math.abs(slotOdds().pAnyTriple - 1 / 2) < 1e-9)
   assert.ok(Math.abs(paid / N - slotRtp()) < 0.12)
+  assert.ok(slotRtp() > 1.4 && slotRtp() < 1.6, `rtp ${slotRtp()}`)
+})
+
+// ───────── video slot ─────────
+const S = VS_SPECIAL
+const blank = () => [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 0], [4, 0, 1]] // no wins
+const withCells = (cells) => { const g = blank(); for (const [r, k, s] of cells) g[r][k] = s; return g }
+const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const seeded = (seed) => { const r = mulberry(seed); return (n) => Math.floor(r() * n) }
+
+test('video: 10 distinct paylines, one row per reel', () => {
+  assert.equal(PAYLINES.length, 10)
+  assert.equal(new Set(PAYLINES.map((l) => l.join())).size, 10)
+  for (const l of PAYLINES) { assert.equal(l.length, 5); for (const r of l) assert.ok(r >= 0 && r <= 2) }
+})
+test('video: line win from the left, 3/4/5 of a kind', () => {
+  // symbol 3 on the middle row, reels 0..2 only (reel 3/4 middle differ)
+  const g = withCells([[0, 1, 3], [1, 1, 3], [2, 1, 3], [3, 1, 0], [4, 1, 1]])
+  const ev = vsEvaluate(g, 10)
+  const w = ev.lineWins.find((x) => x.line === 0)
+  assert.ok(w); assert.equal(w.count, 3); assert.equal(w.sym, 3); assert.equal(w.pay, VS_PAY[3][1] * 1)
+  // a win must not start on reel 1
+  const g2 = withCells([[0, 1, 0], [1, 1, 3], [2, 1, 3], [3, 1, 3], [4, 1, 3]])
+  assert.ok(!vsEvaluate(g2, 10).lineWins.some((x) => x.line === 0))
+})
+test('video: wild substitutes (also at the start) but is not paid alone below top pair', () => {
+  const g = withCells([[0, 1, 3], [1, 1, S], [2, 1, 3], [3, 1, 3], [4, 1, 1]])
+  const w = vsEvaluate(g, 10).lineWins.find((x) => x.line === 0)
+  assert.equal(w.count, 4); assert.equal(w.sym, 3); assert.equal(w.pay, VS_PAY[3][2])
+  const g2 = withCells([[0, 1, S], [1, 1, 2], [2, 1, 2], [3, 1, 0], [4, 1, 1]])
+  const w2 = vsEvaluate(g2, 10).lineWins.find((x) => x.line === 0)
+  assert.equal(w2.count, 3); assert.equal(w2.sym, 2); assert.equal(w2.pay, VS_PAY[2][1])
+  // wilds only beat a worse symbol chain: S S S then low symbols pay as the TOP symbol
+  const g3 = withCells([[0, 1, S], [1, 1, S], [2, 1, S], [3, 1, 0], [4, 1, 1]])
+  const w3 = vsEvaluate(g3, 10).lineWins.find((x) => x.line === 0)
+  assert.equal(w3.sym, VS_TOP); assert.equal(w3.pay, VS_PAY[VS_TOP][1])
+})
+test('video: high symbols pay 2 of a kind, low do not', () => {
+  const hi = withCells([[0, 1, 7], [1, 1, 7], [2, 1, 0], [3, 1, 1], [4, 1, 2]])
+  assert.equal(vsEvaluate(hi, 10).lineWins.find((x) => x.line === 0).pay, VS_PAY[7][0])
+  const lo = withCells([[0, 1, 3], [1, 1, 3], [2, 1, 0], [3, 1, 1], [4, 1, 2]])
+  assert.ok(!vsEvaluate(lo, 10).lineWins.some((x) => x.line === 0))
+})
+test('video: scatter pays anywhere and triggers at 3', () => {
+  const g = withCells([[0, 0, S], [2, 2, S], [4, 1, S]])
+  const ev = vsEvaluate(g, 20)
+  assert.equal(ev.scatterCount, 3); assert.ok(ev.trigger); assert.equal(ev.scatterPay, 2 * 20)
+  const g2 = withCells([[0, 0, S], [2, 2, S]])
+  assert.ok(!vsEvaluate(g2, 20).trigger); assert.equal(vsEvaluate(g2, 20).scatterPay, 0)
+})
+test('video: expanding symbol fills reels and pays regardless of position', () => {
+  const sym = 6
+  const g = withCells([[0, 0, sym], [2, 2, sym], [4, 1, sym]]) // not on any common line
+  const ev = vsEvaluate(g, 10, sym)
+  assert.deepEqual(ev.expanded, [0, 2, 4])
+  for (const r of [0, 2, 4]) assert.deepEqual(ev.shown[r], [sym, sym, sym])
+  assert.ok(ev.expandPay > 0)
+  // too few reels: no expansion (high needs 2, low needs 3)
+  const one = withCells([[1, 0, sym]])
+  assert.equal(vsEvaluate(one, 10, sym).expanded.length, 0)
+  const low2 = Array.from({ length: 5 }, () => [0, 2, 3]); low2[0][0] = 1; low2[3][2] = 1
+  assert.equal(vsEvaluate(low2, 10, 1).expanded.length, 0)
+  // expanding symbol is not paid twice via lines
+  assert.ok(!ev.lineWins.some((x) => x.sym === sym))
+})
+test('video: Vollbild detection (wilds count)', () => {
+  const all = (s) => Array.from({ length: 5 }, () => [s, s, s])
+  assert.equal(vsEvaluate(all(1), 10).vollbild.bonus, VS_VOLLBILD_LOW * 10)
+  assert.equal(vsEvaluate(all(8), 10).vollbild.bonus, VS_VOLLBILD_HIGH * 10)
+  const g = all(2); g[0][0] = S; g[4][2] = S
+  assert.equal(vsEvaluate(g, 10).vollbild.sym, 2)
+  const g2 = all(2); g2[2][1] = 3
+  assert.equal(vsEvaluate(g2, 10).vollbild, null)
+  // via expansion in free spins
+  const f = withCells([[0, 0, 4], [1, 1, 4], [2, 2, 4], [3, 0, 4], [4, 1, 4]])
+  assert.ok(vsEvaluate(f, 10, 4).vollbild)
+  assert.ok(!vsEvaluate(f, 10).vollbild)
+})
+test('video: anticipation after two scatters', () => {
+  const g = withCells([[0, 0, S], [1, 1, S]])
+  assert.deepEqual(vsAnticipation(g), [false, false, true, true, true])
+  assert.deepEqual(vsAnticipation(blank()), [false, false, false, false, false])
+})
+test('video: strips and gamble', () => {
+  for (const s of VS_STRIPS) { for (let i = 0; i < s.length; i++) assert.notEqual(s[i], s[(i + 1) % s.length]) }
+  let w = 0; const N = 20000
+  for (let i = 0; i < N; i++) { const d = gambleDraw('red'); assert.equal(d.win, d.card === 'red'); if (d.win) w++ }
+  assert.ok(Math.abs(w / N - 0.5) < 0.02)
+})
+test('video: 200k spins – hit rate, free-spin trigger, Vollbild, RTP', () => {
+  const r = simulate(200000, seeded(20261224))
+  console.log(`   hit ${r.hitRate.toFixed(4)} · FS trigger 1/${(1 / r.triggerRate).toFixed(1)} · Vollbild base 1/${(1 / r.vollbildBase).toFixed(0)} · rounds with Vollbild ${(100 * r.roundsWithVollbild / r.rounds).toFixed(1)} % · avg round ${r.avgRoundWin.toFixed(1)}× · RTP ${(100 * r.rtp).toFixed(1)} %`)
+  assert.ok(r.hitRate > 0.47 && r.hitRate < 0.55, `hit ${r.hitRate}`)
+  assert.ok(r.triggerRate > 1 / 38 && r.triggerRate < 1 / 24, `trigger ${r.triggerRate}`)
+  assert.ok(r.vollbildBase > 1 / 450 && r.vollbildBase < 1 / 200, `vollbild ${r.vollbildBase}`)
+  const share = r.roundsWithVollbild / r.rounds
+  assert.ok(share > 0.15 && share < 0.3, `fs vollbild share ${share}`)
+  assert.ok(r.rtp > 1.4 && r.rtp < 1.6, `rtp ${r.rtp}`)
+})
+test('video: vsSpin default (crypto) rng yields valid grids', () => {
+  for (let i = 0; i < 2000; i++) { const g = vsSpin(); assert.equal(g.length, 5); for (const c of g) { assert.equal(c.length, 3); for (const s of c) assert.ok(s >= 0 && s <= 9) } }
 })
 console.log('games-logic: all tests passed')

@@ -54,6 +54,8 @@ const geoMock = () => {
 const browser = await chromium.launch()
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })
 await ctx.addInitScript(geoMock)
+// keep special modes (Krampus/Löwen auto after 21:00) out of the way of the base flow
+await ctx.addInitScript(() => { try { if (!localStorage.getItem('cmm.krampus')) localStorage.setItem('cmm.krampus', 'off') } catch {} })
 const A = await ctx.newPage()
 const B = await ctx.newPage()
 const errors = []

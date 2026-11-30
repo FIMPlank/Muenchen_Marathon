@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Cherry, Coins, Disc3, RotateCcw, Spade, type LucideIcon } from 'lucide-react'
+import { BookOpen, Cherry, Coins, Disc3, RotateCcw, Spade, type LucideIcon } from 'lucide-react'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { SectionHeader } from '../components/ui/SectionHeader'
@@ -8,21 +8,23 @@ import { CoinFlip } from '../components/games/CoinFlip'
 import { WheelOfFortune } from '../components/games/WheelOfFortune'
 import { Blackjack } from '../components/games/Blackjack'
 import { SlotMachine } from '../components/games/SlotMachine'
+import { VideoSlot } from '../components/games/VideoSlot'
 import '../components/games/games.css'
 import type { StringKey } from '../i18n/strings'
 
-type Game = 'coin' | 'wheel' | 'blackjack' | 'slots'
+type Game = 'coin' | 'wheel' | 'blackjack' | 'slots' | 'video'
 const GAMES: { id: Game; icon: LucideIcon; name: StringKey; desc: StringKey; letter: string }[] = [
   { id: 'coin', icon: Coins, name: 'gamesCoin', desc: 'gamesCoinDesc', letter: 'A' },
   { id: 'wheel', icon: Disc3, name: 'gamesWheel', desc: 'gamesWheelDesc', letter: 'B' },
   { id: 'blackjack', icon: Spade, name: 'gamesBlackjack', desc: 'gamesBlackjackDesc', letter: 'C' },
   { id: 'slots', icon: Cherry, name: 'slotsName', desc: 'slotsDesc', letter: 'D' },
+  { id: 'video', icon: BookOpen, name: 'videoName', desc: 'videoDesc', letter: 'E' },
 ]
 const LAST_KEY = 'cmm.games.last'
 const loadLast = (): Game => {
   try {
     const v = localStorage.getItem(LAST_KEY)
-    return v === 'wheel' || v === 'blackjack' || v === 'coin' || v === 'slots' ? v : 'coin'
+    return v === 'wheel' || v === 'blackjack' || v === 'coin' || v === 'slots' || v === 'video' ? v : 'coin'
   } catch {
     return 'coin'
   }
@@ -87,6 +89,7 @@ function Stage({ game }: { game: Game }) {
   if (game === 'wheel') body = <WheelOfFortune />
   if (game === 'blackjack') body = <Blackjack />
   if (game === 'slots') body = <SlotMachine />
+  if (game === 'video') body = <VideoSlot />
   return (
     <div key={game} className="@container surface-raised animate-fade-in p-5 sm:p-7 lg:p-9">
       {body}
@@ -119,7 +122,7 @@ export function GamesScreen() {
             <BalanceBand />
           </div>
           <div className="eyebrow hidden lg:block lg:pt-2">{t('gamesPickGame')}</div>
-          <div className="stagger grid grid-cols-4 gap-2 lg:grid-cols-1 lg:gap-2.5" style={{ ['--i' as string]: 2 }} role="tablist" aria-label={t('gamesPickGame')}>
+          <div className="stagger grid grid-cols-5 gap-1.5 sm:gap-2 lg:grid-cols-1 lg:gap-2.5" style={{ ['--i' as string]: 2 }} role="tablist" aria-label={t('gamesPickGame')}>
             {GAMES.map((g) => {
               const on = game === g.id
               const Icon = g.icon
@@ -131,7 +134,7 @@ export function GamesScreen() {
                   aria-selected={on}
                   data-testid={`game-tab-${g.id}`}
                   onClick={() => pick(g.id)}
-                  className={`pressable group relative flex min-h-[92px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[1.25rem] border px-2 py-3 text-center lg:min-h-0 lg:flex-row lg:items-center lg:justify-start lg:gap-4 lg:px-5 lg:py-4 lg:text-left ${
+                  className={`pressable group relative flex min-h-[92px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[1.25rem] border px-1 py-3 sm:px-2 text-center lg:min-h-0 lg:flex-row lg:items-center lg:justify-start lg:gap-4 lg:px-5 lg:py-4 lg:text-left ${
                     on ? 'border-paper bg-paper text-ink-950' : 'border-paper/10 bg-ink-850 text-paper hover:border-paper/30'
                   }`}
                 >
@@ -140,7 +143,7 @@ export function GamesScreen() {
                     <Icon size={22} strokeWidth={2} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-condensed text-[0.74rem] leading-tight tracking-[0.08em] sm:text-[0.82rem] lg:text-[0.98rem]">{t(g.name)}</span>
+                    <span className="block font-condensed text-[0.64rem] leading-tight tracking-[0.03em] sm:text-[0.82rem] sm:tracking-[0.08em] lg:text-[0.98rem]">{t(g.name)}</span>
                     <span className={`mt-1 hidden font-serif text-[0.98rem] leading-snug lg:block ${on ? 'text-ink-700' : 'text-muted'}`}>{t(g.desc)}</span>
                   </span>
                   {on && <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-t-full bg-race-500 lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-1/2 lg:h-8 lg:w-[3px] lg:-translate-y-1/2 lg:rounded-r-full lg:rounded-t-none" aria-hidden />}
