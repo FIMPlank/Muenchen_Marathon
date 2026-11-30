@@ -1,35 +1,52 @@
-# Design system: "Midnight velvet & candle gold"
+# CHRISTKINDL MARATHON · Design system v2
 
-Premium, calm, night-friendly. Think Apple Wallet / Airbnb polish with a Christmas-market soul.
-The tokens and utilities live in `src/index.css`. **Use them; don't invent new colours.**
+**Concept:** the Christmas-market crawl staged as a big-city race. Premium sports branding
+(Nike Run Club, On, Berlin Marathon) crossed with an editorial magazine (Monocle, The Gentlewoman).
+Stops are **checkpoints**, Glühwein is the **Verpflegung** (refreshment station), every person has
+a **race bib** (start number = join order), check-in times are **splits**, the leaderboard is the
+**official results sheet**. Munich: Weißblau sky blue, the Bavarian lozenge, Frauenkirche, night.
 
-## Principles
-1. **One accent.** Gold (`btn-gold`, `chip-on`, `text-gold-gradient`, `ring-gold`) marks *the* primary
-   action or the current/selected thing. Wine red is only for SOS/destructive actions. Pine green means done.
-2. **Layered glass.** Content sits on `card` / `glass`; floating chrome (map controls, dock) uses `glass-strong`.
-   Hairline borders (`border-white/10`), soft deep shadows, rounded 1.1–1.75rem. Never flat opaque boxes.
-3. **Typography.** Titles use `font-display` (Fraunces, 600, tight leading); a screen title is ~2rem,
-   a card title ~1.25–1.4rem. Put a small `eyebrow` label above section titles. Body text is Inter 17px.
-   Secondary text is `text-mist`, tertiary `text-fog`. Numbers use `tnum`.
-4. **Icons.** Use `lucide-react` for every UI icon (strokeWidth ~2, size 20–26). Use emoji ONLY for
-   avatars and as a playful accent inside content (🍷 count, 🏁), never as button icons.
-5. **Glove-sized.** Every tap target ≥ 56px tall (`btn` = 56px, `icon-btn` = 56px, chips 44px only in
-   dense rows). Primary actions are 60–72px.
-6. **Motion.** Use `pressable` on tappable custom elements. Entrances: `animate-fade-in`,
-   `animate-toast-in`, `animate-pop` (checkmarks). Keep it subtle, and make sure reduced-motion is respected (global).
-7. **Spacing.** Screen padding `px-4`, vertical rhythm `space-y-4`/`gap-4`. Screen content starts below
-   the floating header: scroll screens are already padded by `--chrome-top`/`--chrome-bottom` in `App.tsx`.
-   Absolutely positioned map controls must use `top: var(--chrome-top)` / `bottom: var(--chrome-bottom)`.
-8. **Empty states** get an icon in a soft gold circle + a one-line display-font message.
-9. **Haptics.** `navigator.vibrate?.(10)` on toggles and checks.
+Tokens/utilities: `src/index.css`. Brand primitives: `src/components/brand/*`, `src/components/ui/*`,
+helpers: `src/lib/brand.ts` (bibNumbers, formatBib, courseKm, formatKm, clock, EVENT).
 
-## Screen anatomy (scroll screens)
-```
-<section className="space-y-4 px-4 pb-6">
-  <header className="px-1 pt-2">
-    <div className="eyebrow">…</div>
-    <h1 className="font-display text-[2rem] font-semibold leading-tight">…</h1>
-  </header>
-  <div className="card">…</div>
-</section>
-```
+## Colour (dark-first: it's used outdoors at night)
+| token | use |
+|---|---|
+| `ink-950…500` | backgrounds → raised surfaces (cool near-black) |
+| `paper` / `paper-dim` | primary text, inverted surfaces (bibs, active nav, selected chips) |
+| `muted` / `faint` | secondary / tertiary text |
+| `race-500` (Glühwein red) | THE action colour: primary buttons, current checkpoint, active marker, index numbers. Use sparingly. |
+| `sky-400/500` (Weißblau) | progress, done, live, "you are here" |
+| `gold-400` | medals & achievements ONLY (podium, 4/4 treats, finish) |
+Never use gradients for text. No glows except the current checkpoint / SOS.
+
+## Typography (Archivo variable width + Instrument Serif)
+- `font-display`: wide 125%, 850, UPPERCASE, tight leading. Headlines, wordmark, names on bibs. Big!
+  Screen titles `text-[clamp(2.3rem,8vw,4.2rem)]`; desktop hero can go to 7rem+.
+- `font-condensed`: 72% width, 700, UPPERCASE, tracked. Buttons, tabs, labels, table heads.
+- `numeral`: heavy tabular numbers for bibs, scores, splits, counters. Make numbers BIG.
+- `eyebrow`: small tracked kicker. Pair with an index: `SectionHeader index="02" kicker="…" title="…" lead="…"`.
+- `font-serif`: Instrument Serif italic for leads, captions, quotes, empty states, secondary lines.
+Hierarchy = size contrast: huge display + tiny condensed labels + serif lead.
+
+## Layout
+- Phone: single column, `px-4`, header + bottom dock float (content padded by `--chrome-top/bottom`).
+- ≥768px: side rail (`SideRail`), no header/dock; content gets `--chrome-top: 28px`.
+- ≥1024/1280px: **use the width**: multi-column grids, sticky side columns, editorial asymmetry
+  (e.g. 7/5 split, big number column + list). Never just a stretched phone column.
+- Scroll screens are wrapped in a `max-w-[1240px]` container by App.tsx.
+- Hairline rules (`rule`) and numbered sections create rhythm; radius 1.25rem for cards, pills for buttons/chips.
+
+## Components
+- Buttons: `btn-primary` (race red) · `btn-paper` (inverted) · `btn-outline` · `icon-btn`. ≥56px tall.
+- Chips: `chip` / `chip-on` (paper inverted). Surfaces: `surface`, `surface-raised`, `surface-paper`, `chrome` (over map).
+- Brand: `<Wordmark/>`, `<Mark/>`, `<RaceBib profile bib size/>`, `<CoursePoster stops statuses route/>`,
+  `<SectionHeader/>`, `<Stat value of label tone size/>`. Icons: lucide-react only, stroke ~2.
+- Motion: `stagger` (+ `style={{'--i': n}}`) for entrances, `pressable` on custom tappables,
+  `animate-pop` for checks, `animate-draw` for SVG paths. Respect reduced motion (global).
+- Legacy class names (`btn-gold`, `card`, `glass`, `night-*`, `gold-*` as accent, `pine-*`, `snow`, `mist`)
+  still compile but are aliases. **New code must use the v2 names.**
+
+## Non-negotiables
+Glove-sized targets (≥56px primary, ≥44px dense) · contrast AA at night · keep every data-testid ·
+no new dependencies · German strings via `useT()` (`src/i18n/strings.ts`).

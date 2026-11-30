@@ -8,9 +8,9 @@ const de = {
   appShort: 'XMas Marathon',
 
   // tabs
-  tabMap: 'Karte',
-  tabChecklist: 'Liste',
-  tabGroup: 'Gruppe',
+  tabMap: 'Strecke',
+  tabChecklist: 'Etappen',
+  tabGroup: 'Wertung',
   tabPhotos: 'Fotos',
 
   // join
@@ -160,9 +160,9 @@ export type StringKey = keyof typeof de
 const en: Record<StringKey, string> = {
   appName: 'Christmas Munich Marathon',
   appShort: 'XMas Marathon',
-  tabMap: 'Map',
-  tabChecklist: 'List',
-  tabGroup: 'Group',
+  tabMap: 'Course',
+  tabChecklist: 'Stages',
+  tabGroup: 'Standings',
   tabPhotos: 'Photos',
   joinTitle: 'Hi there! 🎄',
   joinIntro: 'A Glühwein crawl through Munich’s Christmas markets. No password, just your name and the group code.',

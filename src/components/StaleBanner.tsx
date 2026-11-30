@@ -42,9 +42,9 @@ export function StaleBanner() {
       <button
         data-testid="stale-banner"
         onClick={() => setSnoozedUntil(Date.now() + SNOOZE_MS)}
-        className="pressable flex w-full animate-toast-in items-center gap-3 rounded-2xl border border-gold-400/30 bg-gold-700/35 px-3.5 py-2.5 text-left text-[0.88rem] font-medium leading-snug text-gold-100 shadow-lg backdrop-blur-xl"
+        className="pressable chrome flex w-full animate-toast-in items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[0.88rem] font-medium leading-snug text-paper-dim"
       >
-        <Clock3 size={18} className="shrink-0 text-gold-300" />
+        <Clock3 size={18} className="shrink-0 text-gold-400" />
         <span className="flex-1">{text}</span>
         <X size={16} className="shrink-0 opacity-60" />
       </button>
