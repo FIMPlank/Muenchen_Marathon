@@ -173,6 +173,20 @@ await step('session survives reload', async () => {
   await A.getByTestId('tab-map').waitFor({ timeout: 8000 })
 })
 
+await step('Glücksspiel: coin flip with stake changes the Taler balance', async () => {
+  await A.getByTestId('tab-games').click()
+  await A.getByTestId('games-screen').waitFor({ timeout: 4000 })
+  const read = async () => Number((await A.getByTestId('games-balance').innerText()).replace(/\D+/g, ''))
+  const before = await read()
+  await A.getByTestId('game-tab-coin').click()
+  await A.getByTestId('coin-flip').click()
+  await A.waitForFunction((b) => {
+    const el = document.querySelector('[data-testid="games-balance"]')
+    return el && Number(el.textContent.replace(/\D+/g, '')) !== b
+  }, before, { timeout: 8000 })
+  await A.screenshot({ path: OUT + '09-games-A.png' })
+})
+
 await step('no uncaught page errors', async () => {
   if (errors.length) throw new Error(errors.slice(0, 5).join(' | '))
 })

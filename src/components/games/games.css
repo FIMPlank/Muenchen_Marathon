@@ -1,0 +1,86 @@
+/* ───────── Glücksspiel: coin, wheel, cards, confetti ───────── */
+
+/* 3D coin */
+.g-coin-stage { perspective: 1000px; }
+.g-coin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 1.5s cubic-bezier(0.18, 0.7, 0.2, 1);
+}
+.g-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 32% 26%, #fff6d6 0%, #ffe08f 18%, #f6c552 42%, #e3a72a 66%, #b8831c 100%);
+  box-shadow:
+    inset 0 0 0 5px rgba(125, 88, 18, 0.55),
+    inset 0 0 0 9px rgba(255, 240, 194, 0.55),
+    inset 0 -10px 24px rgba(125, 88, 18, 0.45),
+    0 28px 50px -20px rgba(0, 0, 0, 0.9);
+}
+.g-coin-back { transform: rotateY(180deg); }
+@keyframes g-toss {
+  0% { transform: translateY(0) scale(1); }
+  42% { transform: translateY(-120px) scale(1.14); }
+  78% { transform: translateY(0) scale(0.98); }
+  88% { transform: translateY(-10px) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+.g-toss { animation: g-toss 1.5s cubic-bezier(0.3, 0.6, 0.35, 1); }
+@keyframes g-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.55; }
+  42% { transform: scaleX(0.55); opacity: 0.2; }
+}
+.g-toss-shadow { animation: g-shadow 1.5s cubic-bezier(0.3, 0.6, 0.35, 1); }
+
+/* wheel */
+.g-wheel { transition: transform 5.2s cubic-bezier(0.12, 0.78, 0.1, 1); will-change: transform; }
+@keyframes g-pointer-tick {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  50% { transform: translateX(-50%) rotate(-14deg); }
+}
+.g-pointer-spin { animation: g-pointer-tick 0.16s linear 30; }
+
+/* playing cards */
+.g-card { perspective: 900px; }
+.g-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.g-card-inner.is-hidden { transform: rotateY(180deg); }
+.g-card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.g-card-back { transform: rotateY(180deg); }
+@keyframes g-deal {
+  from { opacity: 0; transform: translate(60px, -70px) rotate(10deg) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+.g-deal { animation: g-deal 460ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+
+/* confetti-lite */
+@keyframes g-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+}
+.g-confetti > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: g-confetti 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes g-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(246, 197, 82, 0); }
+  50% { box-shadow: 0 0 0 8px rgba(246, 197, 82, 0.18); }
+}
+.g-glow { animation: g-glow 1.6s ease-in-out 3; }

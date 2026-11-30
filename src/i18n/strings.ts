@@ -61,7 +61,7 @@ const de = {
   gamesWheelDesc: 'Wer zahlt die nächste Runde?',
   gamesWheelGroup: 'Gruppe',
   gamesWheelCustom: 'Eigene',
-  gamesWheelPrize: 'Gewinnrad',
+  gamesWheelPrize: 'Preise',
   gamesSpin: 'Drehen',
   gamesSpinning: 'Dreht …',
   gamesPays: '{name} zahlt die nächste Runde!',
@@ -85,6 +85,8 @@ const de = {
   gamesSoft: 'weich',
   gamesStats: 'Siege {w} · Niederlagen {l} · Remis {p}',
   gamesPickGame: 'Spiel wählen',
+  gamesBjRules: 'Blackjack zahlt 3:2 · Bank hält ab 17',
+  gamesHiddenCard: 'verdeckte Karte',
 
   // join
   joinTitle: 'Servus! 🎄',
@@ -345,6 +347,8 @@ const en: Record<StringKey, string> = {
   gamesSoft: 'soft',
   gamesStats: 'Wins {w} · Losses {l} · Pushes {p}',
   gamesPickGame: 'Pick a game',
+  gamesBjRules: 'Blackjack pays 3:2 · Dealer stands on 17',
+  gamesHiddenCard: 'face-down card',
   joinTitle: 'Hi there! 🎄',
   joinIntro: 'A Glühwein crawl through Munich’s Christmas markets. No password, just your name and the group code.',
   joinName: 'Your name',
