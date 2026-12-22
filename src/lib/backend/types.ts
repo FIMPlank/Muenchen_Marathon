@@ -35,7 +35,7 @@ export interface Stop {
  * christkindl: gluehwein (1/stop) · treat (goal 4) · checkin
  * muenchen:    mass (1/stop) · weissbier (2 at ONE stop replace that stop's Maß, once per tour) · brotzeit (goal 3) · checkin
  */
-export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin' | 'mass' | 'weissbier' | 'brotzeit'
+export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin' | 'mass' | 'weissbier' | 'brotzeit' | 'cafe' | 'summit' | 'finish_drink'
 
 export interface ChecklistEntry {
   id: string // client-generated uuid (optimistic UI)

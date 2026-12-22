@@ -60,6 +60,7 @@ export type Database = {
           lat: number
           lng: number
           regroup_at: string | null
+          alert: string | null
           updated_at: string
           user_id: string
         }
@@ -68,6 +69,7 @@ export type Database = {
           lat: number
           lng: number
           regroup_at?: string | null
+          alert?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -76,6 +78,7 @@ export type Database = {
           lat?: number
           lng?: number
           regroup_at?: string | null
+          alert?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -185,6 +188,101 @@ export type Database = {
           },
         ]
       }
+      routes: {
+        Row: {
+          id: string
+          edition: string
+          day: number
+          name: string
+          source_url: string | null
+          distance_m: number
+          elevation_gain_m: number
+          points: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          edition?: string
+          day: number
+          name: string
+          source_url?: string | null
+          distance_m?: number
+          elevation_gain_m?: number
+          points?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          edition?: string
+          day?: number
+          name?: string
+          source_url?: string | null
+          distance_m?: number
+          elevation_gain_m?: number
+          points?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      rides: {
+        Row: {
+          id: string
+          user_id: string
+          edition: string
+          day: number
+          distance_m: number
+          elevation_gain_m: number
+          moving_time_s: number
+          started_at: string | null
+          climbs: Json
+          source_url: string | null
+          storage_path: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          edition?: string
+          day: number
+          distance_m?: number
+          elevation_gain_m?: number
+          moving_time_s?: number
+          started_at?: string | null
+          climbs?: Json
+          source_url?: string | null
+          storage_path?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          edition?: string
+          day?: number
+          distance_m?: number
+          elevation_gain_m?: number
+          moving_time_s?: number
+          started_at?: string | null
+          climbs?: Json
+          source_url?: string | null
+          storage_path?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'rides_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      info: {
+        Row: { edition: string; text: string; updated_at: string }
+        Insert: { edition: string; text?: string; updated_at?: string }
+        Update: { edition?: string; text?: string; updated_at?: string }
+        Relationships: []
+      }
       settings: {
         Row: { id: number; edition: string }
         Insert: { id?: number; edition?: string }
@@ -225,9 +323,17 @@ export type Database = {
           order: number
           radius_m: number
           subtitle: string | null
+          kind: string
+          day: number | null
+          foot_lat: number | null
+          foot_lng: number | null
         }
         Insert: {
           edition?: string
+          kind?: string
+          day?: number | null
+          foot_lat?: number | null
+          foot_lng?: number | null
           id: number
           lat: number
           lng: number
@@ -238,6 +344,10 @@ export type Database = {
         }
         Update: {
           edition?: string
+          kind?: string
+          day?: number | null
+          foot_lat?: number | null
+          foot_lng?: number | null
           id?: number
           lat?: number
           lng?: number
@@ -254,7 +364,18 @@ export type Database = {
     }
     Functions: {
       admin_upsert_stop: {
-        Args: { p_id: number | null; p_name: string; p_subtitle: string | null; p_lat: number; p_lng: number; p_radius: number }
+        Args: {
+          p_id: number | null
+          p_name: string
+          p_subtitle: string | null
+          p_lat: number
+          p_lng: number
+          p_radius: number
+          p_kind?: string | null
+          p_day?: number | null
+          p_foot_lat?: number | null
+          p_foot_lng?: number | null
+        }
         Returns: {
           edition: string
           id: number
@@ -264,8 +385,26 @@ export type Database = {
           order: number
           radius_m: number
           subtitle: string | null
+          kind: string
+          day: number | null
+          foot_lat: number | null
+          foot_lng: number | null
         }
       }
+      admin_upsert_route: {
+        Args: {
+          p_id: string | null
+          p_day: number
+          p_name: string
+          p_source_url: string | null
+          p_distance_m: number
+          p_elevation_gain_m: number
+          p_points: Json
+        }
+        Returns: Database['marathon']['Tables']['routes']['Row']
+      }
+      admin_delete_route: { Args: { p_id: string }; Returns: undefined }
+      admin_set_info: { Args: { p_text: string }; Returns: undefined }
       admin_delete_stop: { Args: { p_id: number }; Returns: undefined }
       admin_reorder_stops: { Args: { p_ids: number[] }; Returns: undefined }
       admin_set_edition: { Args: { p: string }; Returns: undefined }
