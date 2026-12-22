@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
-import type { Change, ChecklistEntry, Dare, Edition, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
+import type { Change, ChecklistEntry, Dare, Edition, LocationRow, Photo, Profile, RideUpload, StageRoute, Stop } from '../lib/backend/types'
 import { translate } from '../i18n'
 import { SEED_BREWERIES, SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
@@ -65,6 +65,10 @@ export interface AppState {
   locations: ById<LocationRow> // by user_id
   photos: ById<Photo>
   dares: ById<Dare>
+  /** costablanca (active edition only) */
+  routes: ById<StageRoute>
+  rides: ById<RideUpload>
+  info: string
   // ui / device
   lang: Lang
   tab: Tab
@@ -138,6 +142,9 @@ export const useApp = create<AppState>((set, get) => ({
   locations: {},
   photos: {},
   dares: {},
+  routes: {},
+  rides: {},
+  info: '',
   lang: (lsGet(LS.lang) as Lang) || 'de',
   tab: 'map',
   selectedStopId: null,
