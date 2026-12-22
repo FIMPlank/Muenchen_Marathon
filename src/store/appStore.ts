@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 import { backend } from '../lib/backend'
-import type { Change, ChecklistEntry, Dare, Edition, LocationRow, Photo, Profile, Stop } from '../lib/backend/types'
+import type { Backend, Change, ChecklistEntry, ChecklistKind, Dare, Edition, LocationRow, Photo, Profile, RideUpload, StageRoute, Stop } from '../lib/backend/types'
 import { translate } from '../i18n'
-import { SEED_BREWERIES, SEED_STOPS } from '../data/stops'
+import { SEED_BREWERIES, SEED_COSTABLANCA, SEED_STOPS } from '../data/stops'
 import { uuid } from '../lib/geo'
 import type { Lang } from '../i18n/strings'
 import { config } from '../config'
 
-export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games' | 'admin'
+export type Tab = 'map' | 'checklist' | 'group' | 'photos' | 'games' | 'admin' | 'info'
 export interface Toast {
   id: string
   text: string
@@ -46,6 +46,8 @@ function lsSet(k: string, v: string) {
 
 type ById<T> = Record<string, T>
 
+const seedFor = (e: Edition): Stop[] => (e === 'muenchen' ? SEED_BREWERIES : e === 'costablanca' ? SEED_COSTABLANCA : SEED_STOPS)
+
 function applyChange<T>(map: ById<T>, c: Change<T>, key: (r: T) => string): ById<T> {
   const next = { ...map }
   if (c.type === 'upsert') next[key(c.row)] = c.row
@@ -65,6 +67,10 @@ export interface AppState {
   locations: ById<LocationRow> // by user_id
   photos: ById<Photo>
   dares: ById<Dare>
+  /** costablanca (active edition only) */
+  routes: ById<StageRoute>
+  rides: ById<RideUpload>
+  info: string
   // ui / device
   lang: Lang
   tab: Tab
@@ -116,6 +122,10 @@ export interface AppState {
   addWeissbier(stopId: number): Promise<void>
   removeWeissbier(stopId: number): Promise<void>
   addBrotzeit(label: string, stopId: number | null): Promise<void>
+  /** Costa Blanca: Café con leche / Gipfel-Selfie / Ziel-Getränk (one per stop) */
+  toggleCafe(stopId: number): Promise<void>
+  toggleSummit(stopId: number): Promise<void>
+  toggleFinishDrink(stopId: number): Promise<void>
   checkIn(stopId: number): Promise<boolean>
   removeEntry(id: string): Promise<void>
 
@@ -126,18 +136,28 @@ export interface AppState {
 
   upsertPhotoLocal(p: Photo): void
   removePhotoLocal(id: string): void
+
+  // costablanca: rides, routes, info (thin wrappers over the backend that also update state)
+  uploadRide(input: Parameters<Backend['uploadRide']>[0]): Promise<RideUpload>
+  deleteRide(id: string): Promise<void>
+  adminUpsertRoute(input: Parameters<Backend['adminUpsertRoute']>[0]): Promise<StageRoute>
+  adminDeleteRoute(id: string): Promise<void>
+  adminSetInfo(text: string): Promise<void>
 }
 
 export const useApp = create<AppState>((set, get) => ({
   booting: true,
   me: null,
-  edition: lsGet('cmm.edition') === 'muenchen' ? 'muenchen' : 'christkindl',
+  edition: ((v) => (v === 'muenchen' || v === 'costablanca' ? v : 'christkindl'))(lsGet('cmm.edition')),
   profiles: {},
   stops: SEED_STOPS,
   checklist: {},
   locations: {},
   photos: {},
   dares: {},
+  routes: {},
+  rides: {},
+  info: '',
   lang: (lsGet(LS.lang) as Lang) || 'de',
   tab: 'map',
   selectedStopId: null,
@@ -176,7 +196,7 @@ export const useApp = create<AppState>((set, get) => ({
     lsSet('cmm.edition', edition)
     set((s) => {
       const switched = edition !== s.edition
-      const fallback = edition === 'muenchen' ? SEED_BREWERIES : SEED_STOPS
+      const fallback = seedFor(edition)
       return {
         edition,
         profiles: by(snap.profiles, (p) => p.id),
@@ -187,6 +207,9 @@ export const useApp = create<AppState>((set, get) => ({
         photos: { ...(switched ? {} : s.photos), ...by(snap.photos, (p) => p.id) },
         // keep optimistic (not yet confirmed) dares
         dares: { ...(switched ? {} : pendingDaresOnly(s.dares)), ...by(snap.dares ?? [], (d) => d.id) },
+        routes: by(snap.routes ?? [], (r) => r.id),
+        rides: { ...(switched ? {} : pendingRidesOnly(s.rides)), ...by(snap.rides ?? [], (r) => r.id) },
+        info: snap.info ?? '',
         selectedStopId: switched ? null : s.selectedStopId,
       }
     })
@@ -202,7 +225,7 @@ export const useApp = create<AppState>((set, get) => ({
         if (st.edition === get().edition) return
         // admin switched the tour → drop the old edition's data right away, then reload
         lsSet('cmm.edition', st.edition)
-        set({ edition: st.edition, stops: st.edition === 'muenchen' ? SEED_BREWERIES : SEED_STOPS, checklist: {}, photos: {}, dares: {}, selectedStopId: null })
+        set({ edition: st.edition, stops: seedFor(st.edition), checklist: {}, photos: {}, dares: {}, routes: {}, rides: {}, info: '', selectedStopId: null })
         get().loadAll().catch(() => {})
       },
       stops: (c) =>
@@ -216,6 +239,9 @@ export const useApp = create<AppState>((set, get) => ({
       locations: (c) => set((s) => ({ locations: applyChange(s.locations, c, (r) => r.user_id) })),
       photos: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { photos: applyChange(s.photos, c, (r) => r.id) })),
       dares: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { dares: applyChange(s.dares, c, (r) => r.id) })),
+      routes: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { routes: applyChange(s.routes, c, (r) => r.id) })),
+      rides: (c) => set((s) => (c.type === 'upsert' && c.row.edition !== s.edition ? {} : { rides: applyChange(s.rides, c, (r) => r.id) })),
+      info: (text) => set({ info: text }),
       status: (r) => {
         const prev = get().realtime
         set({ realtime: r })
@@ -316,6 +342,15 @@ export const useApp = create<AppState>((set, get) => ({
   async addBrotzeit(label, stopId) {
     await optimisticAdd(set, get, { kind: 'brotzeit', stop_id: stopId, label: label.trim() || null })
   },
+  async toggleCafe(stopId) {
+    await toggleOne(set, get, 'cafe', stopId)
+  },
+  async toggleSummit(stopId) {
+    await toggleOne(set, get, 'summit', stopId)
+  },
+  async toggleFinishDrink(stopId) {
+    await toggleOne(set, get, 'finish_drink', stopId)
+  },
   async checkIn(stopId) {
     const me = get().me
     if (!me) return false
@@ -386,7 +421,60 @@ export const useApp = create<AppState>((set, get) => ({
       return { photos: next }
     })
   },
+
+  async uploadRide(input) {
+    // throws on failure so the upload UI can show the error / offer a retry
+    pendingRides.add(input.id)
+    try {
+      const saved = await backend.uploadRide(input)
+      set((s) => ({ rides: { ...s.rides, [saved.id]: saved } }))
+      return saved
+    } finally {
+      pendingRides.delete(input.id)
+    }
+  },
+  async deleteRide(id) {
+    const prev = get().rides[id]
+    set((s) => {
+      const next = { ...s.rides }
+      delete next[id]
+      return { rides: next }
+    })
+    try {
+      await backend.deleteRide(id)
+    } catch (e) {
+      if (prev) set((s) => ({ rides: { ...s.rides, [id]: prev } })) // rollback
+      get().toast(String((e as Error)?.message ?? e), 'error')
+    }
+  },
+  async adminUpsertRoute(input) {
+    const saved = await backend.adminUpsertRoute(input)
+    set((s) => {
+      // same day replaces the old route (the server keeps one route per day)
+      const rest = Object.fromEntries(Object.entries(s.routes).filter(([id, r]) => id === saved.id || r.day !== saved.day))
+      return { routes: { ...rest, [saved.id]: saved } }
+    })
+    return saved
+  },
+  async adminDeleteRoute(id) {
+    await backend.adminDeleteRoute(id)
+    set((s) => {
+      const next = { ...s.routes }
+      delete next[id]
+      return { routes: next }
+    })
+  },
+  async adminSetInfo(text) {
+    await backend.adminSetInfo(text)
+    set({ info: text })
+  },
 }))
+
+/** rides uploading right now (kept across a reload so an optimistic row is never lost) */
+const pendingRides = new Set<string>()
+function pendingRidesOnly(local: ById<RideUpload>): ById<RideUpload> {
+  return Object.fromEntries(Object.entries(local).filter(([id]) => pendingRides.has(id)))
+}
 
 /** dares sent locally but not yet confirmed */
 const pendingDares = new Set<string>()
@@ -398,6 +486,14 @@ function pendingDaresOnly(local: ById<Dare>): ById<Dare> {
 const pendingIds = new Set<string>()
 function pendingOnly(local: ById<ChecklistEntry>, _server: ChecklistEntry[]): ById<ChecklistEntry> {
   return Object.fromEntries(Object.entries(local).filter(([id]) => pendingIds.has(id)))
+}
+
+async function toggleOne(set: Parameters<typeof optimisticAdd>[0], get: () => AppState, kind: string, stopId: number) {
+  const me = get().me
+  if (!me) return
+  const existing = Object.values(get().checklist).find((c) => c.user_id === me.id && (c.kind as string) === kind && c.stop_id === stopId)
+  if (existing) await get().removeEntry(existing.id)
+  else await optimisticAdd(set, get, { kind: kind as ChecklistKind, stop_id: stopId, label: null })
 }
 
 async function optimisticAdd(
@@ -463,12 +559,14 @@ export function weissbierPairStops(mine: ChecklistEntry[]): number[] {
   return Object.entries(n).filter(([, v]) => v >= 2).map(([k]) => Number(k))
 }
 
+const CBC_DONE = new Set(['cafe', 'summit', 'finish_drink'])
+
 /** a stop is done for a user if they checked in or had a Glühwein / Maß / 2 Weißbier there */
 export function stopStatuses(stops: Stop[], checklist: ById<ChecklistEntry>, userId: string | undefined): Record<number, StopStatus> {
   const doneIds = new Set(
     userId
       ? entriesFor(checklist, userId)
-          .filter((c) => c.stop_id != null && (c.kind === 'gluehwein' || c.kind === 'mass' || c.kind === 'checkin'))
+          .filter((c) => c.stop_id != null && (c.kind === 'gluehwein' || c.kind === 'mass' || c.kind === 'checkin' || CBC_DONE.has(c.kind as string)))
           .map((c) => c.stop_id as number)
       : [],
   )

@@ -6,7 +6,8 @@ const LS_KEY = 'cmm.edition'
 
 export function readStoredEdition(): Edition {
   try {
-    return localStorage.getItem(LS_KEY) === 'muenchen' ? 'muenchen' : 'christkindl'
+    const v = localStorage.getItem(LS_KEY)
+    return v === 'muenchen' || v === 'costablanca' ? v : 'christkindl'
   } catch {
     return 'christkindl'
   }
@@ -20,7 +21,7 @@ export function useEditionValue(): Edition {
   return useApp((s) => s.edition)
 }
 
-export const BASE_THEME_COLOR: Record<Edition, string> = { christkindl: '#0a0d13', muenchen: '#0b0610' }
+export const BASE_THEME_COLOR: Record<Edition, string> = { christkindl: '#0a0d13', muenchen: '#0b0610', costablanca: '#f3e8cc' }
 
 /** mount once in App: <html data-edition>, theme-color meta, remembers the edition for the next cold start */
 export function useEdition(): Edition {

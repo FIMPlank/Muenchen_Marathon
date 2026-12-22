@@ -7,6 +7,8 @@ import { spaten } from './spaten'
 import { hofbraeu } from './hofbraeu'
 import { paulaner } from './paulaner'
 import { wirt } from './wirt'
+import { abuelo } from './abuelo'
+import { subida } from './subida'
 
 const BUILDERS: Record<BossId, () => BossArt> = {
   loewenbraeu: loewe,
@@ -16,6 +18,8 @@ const BUILDERS: Record<BossId, () => BossArt> = {
   hofbraeu: hofbraeu,
   paulaner: paulaner,
   wirt: wirt,
+  abuelo: abuelo,
+  subida: subida,
 }
 const cache = new Map<BossId, BossArt>()
 export function getArt(id: BossId): BossArt {

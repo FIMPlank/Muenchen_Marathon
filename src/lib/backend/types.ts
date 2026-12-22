@@ -7,7 +7,10 @@ export interface Profile {
 }
 
 /** The two tours this app can run. Switched group-wide by an admin. */
-export type Edition = 'christkindl' | 'muenchen'
+export type Edition = 'christkindl' | 'muenchen' | 'costablanca'
+
+/** costablanca checkpoint types; other editions use 'checkpoint' */
+export type StopKind = 'checkpoint' | 'cafe' | 'summit' | 'finish'
 
 export interface Stop {
   id: number
@@ -18,6 +21,13 @@ export interface Stop {
   lng: number
   radius_m: number
   edition: Edition
+  /** costablanca: what this checkpoint is (default 'checkpoint') */
+  kind?: StopKind
+  /** costablanca: stage day 1..7 (null = not assigned) */
+  day?: number | null
+  /** costablanca summits: foot of the climb, for timed climbs from uploaded GPX */
+  foot_lat?: number | null
+  foot_lng?: number | null
 }
 
 /** gluehwein: one per user per stop · treat: any stop, goal = 4 total · checkin: auto/ manual arrival */
@@ -25,7 +35,7 @@ export interface Stop {
  * christkindl: gluehwein (1/stop) · treat (goal 4) · checkin
  * muenchen:    mass (1/stop) · weissbier (2 at ONE stop replace that stop's Maß, once per tour) · brotzeit (goal 3) · checkin
  */
-export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin' | 'mass' | 'weissbier' | 'brotzeit'
+export type ChecklistKind = 'gluehwein' | 'treat' | 'checkin' | 'mass' | 'weissbier' | 'brotzeit' | 'cafe' | 'summit' | 'finish_drink'
 
 export interface ChecklistEntry {
   id: string // client-generated uuid (optimistic UI)
@@ -43,8 +53,43 @@ export interface LocationRow {
   lng: number
   accuracy: number | null
   updated_at: string
-  /** set when the user hits "I'm lost / regroup" */
+  /** set when the user hits "I'm lost / regroup" (or flat / wait alert) */
   regroup_at: string | null
+  /** costablanca: which alert regroup_at belongs to */
+  alert?: LocationAlert | null
+}
+
+export type LocationAlert = 'lost' | 'flat' | 'wait'
+
+/** costablanca: planned route of a stage (uploaded GPX, simplified on the client) */
+export interface StageRoute {
+  id: string
+  edition: Edition
+  day: number
+  name: string
+  /** optional Komoot / Strava / Garmin link to open the original */
+  source_url: string | null
+  distance_m: number
+  elevation_gain_m: number
+  /** simplified track [lat, lng, ele] (≤ ~1500 points) */
+  points: [number, number, number][]
+  created_at: string
+}
+
+/** costablanca: a rider's uploaded ride (GPX from Garmin/Strava/Komoot export) */
+export interface RideUpload {
+  id: string
+  user_id: string
+  edition: Edition
+  day: number
+  distance_m: number
+  elevation_gain_m: number
+  moving_time_s: number
+  started_at: string | null
+  /** timed climbs: summit stop id + seconds foot→summit */
+  climbs: { stop_id: number; seconds: number }[]
+  source_url: string | null
+  created_at: string
 }
 
 export interface Photo {
@@ -79,6 +124,10 @@ export interface GroupSettings {
 
 export interface Snapshot {
   settings: GroupSettings
+  routes: StageRoute[]
+  rides: RideUpload[]
+  /** free-text info per edition (flight, accommodation, rentals…), markdown-ish */
+  info: string
   profiles: Profile[]
   stops: Stop[]
   checklist: ChecklistEntry[]
@@ -97,6 +146,9 @@ export interface SubscribeHandlers {
   photos?: (c: Change<Photo>) => void
   dares?: (c: Change<Dare>) => void
   settings?: (s: GroupSettings) => void
+  routes?: (c: Change<StageRoute>) => void
+  rides?: (c: Change<RideUpload>) => void
+  info?: (text: string) => void
   status?: (s: 'connected' | 'connecting' | 'disconnected') => void
 }
 
@@ -132,6 +184,10 @@ export interface StopInput {
   lat: number
   lng: number
   radius_m: number
+  kind?: StopKind
+  day?: number | null
+  foot_lat?: number | null
+  foot_lng?: number | null
 }
 
 export interface Backend {
@@ -151,7 +207,7 @@ export interface Backend {
   addChecklistEntry(entry: Omit<ChecklistEntry, 'created_at'> & { created_at?: string }): Promise<ChecklistEntry>
   deleteChecklistEntry(id: string): Promise<void>
 
-  upsertLocation(l: { lat: number; lng: number; accuracy: number | null; regroup?: boolean }): Promise<void>
+  upsertLocation(l: { lat: number; lng: number; accuracy: number | null; regroup?: boolean; alert?: LocationAlert }): Promise<void>
   /** pause sharing → remove my row so nobody sees a stale position */
   deleteLocation(): Promise<void>
 
@@ -166,6 +222,16 @@ export interface Backend {
   sendDare(d: { id: string; to_user: string; text: string }): Promise<Dare>
   /** only the recipient can mark it done */
   completeDare(id: string): Promise<void>
+
+  // ---- costablanca: routes, rides, info ----
+  /** admin: create/replace the route of a stage day (active edition) */
+  adminUpsertRoute(r: { id?: string; day: number; name: string; source_url: string | null; distance_m: number; elevation_gain_m: number; points: [number, number, number][] }): Promise<StageRoute>
+  adminDeleteRoute(id: string): Promise<void>
+  /** a rider uploads their own ride (stats/climbs computed on the client); raw GPX optional, stored privately */
+  uploadRide(r: { id: string; day: number; distance_m: number; elevation_gain_m: number; moving_time_s: number; started_at: string | null; climbs: { stop_id: number; seconds: number }[]; source_url: string | null; gpx?: Blob }): Promise<RideUpload>
+  deleteRide(id: string): Promise<void>
+  /** admin: info text for the active edition */
+  adminSetInfo(text: string): Promise<void>
 
   // ---- admin (no extra login: any joined member may use these) ----
   /** id null = append a new checkpoint at the end of the route */

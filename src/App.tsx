@@ -15,11 +15,13 @@ import { GroupScreen } from './screens/GroupScreen'
 import { PhotosScreen } from './screens/PhotosScreen'
 import { GamesScreen } from './screens/GamesScreen'
 import { AdminScreen } from './screens/AdminScreen'
+import { InfoScreen } from './screens/InfoScreen'
 import { SettingsSheet } from './screens/SettingsSheet'
 import { useOnline } from './hooks/useOnline'
 import { useGeoTracking } from './hooks/useGeoTracking'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useRegroupAlerts } from './hooks/useRegroupAlerts'
+import { useRideReminders } from './hooks/useRideReminders'
 import { useKrampus } from './hooks/useKrampus'
 import { useEdition } from './hooks/useEdition'
 import { LoewenIntro } from './components/loewen/LoewenIntro'
@@ -57,8 +59,8 @@ export default function App() {
       <div className="flex h-full animate-fade-in flex-col items-center justify-center gap-8 px-8">
         <Mark size={72} />
         <div className="text-center">
-          <div className="font-display text-[2.2rem]">{edition === 'muenchen' ? 'München' : 'Christkindl'}<br />Marathon</div>
-          <div className="mt-3 font-serif text-lg text-muted">{edition === 'muenchen' ? 'Sommer · 2026' : 'München · 2026'}</div>
+          <div className="font-display text-[2.2rem]">{edition === 'costablanca' ? <>Costa Blanca<br />Classic</> : <>{edition === 'muenchen' ? 'München' : 'Christkindl'}<br />Marathon</>}</div>
+          <div className="mt-3 font-serif text-lg text-muted">{edition === 'costablanca' ? t('cbcEyebrow') : edition === 'muenchen' ? 'Sommer · 2026' : 'München · 2026'}</div>
         </div>
         <div className="h-[3px] w-40 overflow-hidden rounded-full bg-paper/10" aria-label={t('loading')}>
           <div className="h-full w-full animate-shimmer bg-[linear-gradient(90deg,transparent,var(--color-race-500),transparent)] bg-[length:200%_100%]" />
@@ -76,20 +78,28 @@ export default function App() {
           <PixelBurst />
         </>
       )}
-      <Snowfall />
-      <Embers />
-      {/* forged chains along the screen edges in Krampus-Modus */}
-      <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[14px] opacity-80" aria-hidden />
-      <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[14px] opacity-80" aria-hidden />
+      {edition !== 'costablanca' && (
+        <>
+          <Snowfall />
+          <Embers />
+          {/* forged chains along the screen edges in Krampus-Modus */}
+          <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[14px] opacity-80" aria-hidden />
+          <div className="krampus-chrome-chains chain-strip pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[14px] opacity-80" aria-hidden />
+        </>
+      )}
       {me ? <MemberApp /> : <JoinScreen />}
-      <KrampusIntro />
-      <LoewenIntro />
-      <UltrasLayer />
-      <BierzeltLayer />
-      <OzapftIntro />
-      {/* sixty-blue scarf stripes along the edges in Löwen-Modus */}
-      <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[8px]" aria-hidden />
-      <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[8px]" aria-hidden />
+      {edition !== 'costablanca' && (
+        <>
+          <KrampusIntro />
+          <LoewenIntro />
+          <UltrasLayer />
+          <BierzeltLayer />
+          <OzapftIntro />
+          {/* sixty-blue scarf stripes along the edges in Löwen-Modus */}
+          <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[8px]" aria-hidden />
+          <div className="loewen-stripes loewen-scarf pointer-events-none fixed inset-x-0 bottom-0 z-[1001] h-[8px]" aria-hidden />
+        </>
+      )}
       <Toasts />
     </>
   )
@@ -122,6 +132,7 @@ function MemberApp() {
   useGeoTracking()
   useWakeLock()
   useRegroupAlerts()
+  useRideReminders()
 
   return (
     <div className="relative flex h-full overflow-hidden">
@@ -138,6 +149,7 @@ function MemberApp() {
           {tab === 'photos' && <Scroll key="photos"><PhotosScreen /></Scroll>}
         {tab === 'games' && <Scroll key="games"><GamesScreen /></Scroll>}
         {tab === 'admin' && <Scroll key="admin"><AdminScreen /></Scroll>}
+        {tab === 'info' && <Scroll key="info"><InfoScreen /></Scroll>}
         </main>
         {!wide && tab !== 'map' && (
           <>

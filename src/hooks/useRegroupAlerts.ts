@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useApp } from '../store/appStore'
-import { t } from '../i18n'
+import { t, translate } from '../i18n'
 import { isFreshRegroup } from '../lib/gpsLogic'
 
 /** alert everyone when another member hits "I'm lost" */
@@ -18,7 +18,9 @@ export function useRegroupAlerts() {
       seen.current[loc.user_id] = loc.regroup_at
       const s = useApp.getState()
       const name = s.profiles[loc.user_id]?.display_name ?? '?'
-      s.toast(t('regroupAlert', { name }), 'alert', {
+      const msg =
+        loc.alert === 'flat' ? translate(s.lang, 'cbcGameFlatAlert', { name }) : loc.alert === 'wait' ? translate(s.lang, 'cbcGameWaitAlert', { name }) : t('regroupAlert', { name })
+      s.toast(msg, 'alert', {
         ttl: 30000,
         action: { label: t('regroupShow'), run: () => useApp.getState().focusMap(loc.lat, loc.lng, 17) },
       })

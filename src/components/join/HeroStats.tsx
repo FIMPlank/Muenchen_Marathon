@@ -9,9 +9,17 @@ import { Stat } from '../ui/Stat'
 export function HeroStats({ className = '' }: { className?: string }) {
   const t = useT()
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const stops = muc ? SEED_BREWERIES : SEED_STOPS
   const km = courseKm(stops)
-  const stats = [
+  const stats = cbc
+    ? [
+        { value: 7, label: t('cbcStatStages'), tone: 'paper' as const },
+        { value: 1, label: t('cbcStatClimb'), tone: 'sky' as const },
+        { value: '7+', label: t('cbcStatCafe'), tone: 'race' as const },
+        { value: 5, label: t('cbcStatJerseys'), tone: 'gold' as const },
+      ]
+    : [
     { value: stops.length - 1 + (muc ? 1 : 0), label: t('joinStatCheckpoints'), tone: 'paper' as const },
     { value: `~${formatKm(km, 0)}`, label: t('joinStatKm'), tone: 'sky' as const },
     { value: muc ? 3 : config.treatGoal, label: t('joinStatTreats'), tone: 'paper' as const },

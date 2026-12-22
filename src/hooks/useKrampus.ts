@@ -14,10 +14,10 @@ export function useKrampus() {
   const setActive = useApp((s) => s.setKrampusActive)
   useEffect(() => {
     const apply = () => {
-      const on = mode === 'on' || (mode === 'auto' && isKrampusHour())
+      const on = edition !== 'costablanca' && (mode === 'on' || (mode === 'auto' && isKrampusHour()))
       const root = document.documentElement
       const muc = edition === 'muenchen'
-      root.dataset.krampus = on && !muc ? '1' : ''
+      root.dataset.krampus = on && edition === 'christkindl' ? '1' : ''
       root.dataset.loewen = on && muc ? '1' : ''
       const color = on ? (muc ? '#eaf3fd' : '#0b0303') : BASE_THEME_COLOR[edition]
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)

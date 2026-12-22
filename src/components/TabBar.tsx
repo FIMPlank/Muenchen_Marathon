@@ -1,18 +1,19 @@
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
-import { NAV } from './nav'
+import { NAV, navIcon } from './nav'
 
 /** Mobile bottom dock. Active tab: race-red marker + paper label. */
 export function TabBar() {
   const t = useT()
   const tab = useApp((s) => s.tab)
   const setTab = useApp((s) => s.setTab)
+  const edition = useApp((s) => s.edition)
   return (
     <nav className="relative z-[1000] px-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }} aria-label="Navigation">
       <div className="chrome mx-auto grid max-w-md grid-cols-5 rounded-[1.4rem] p-1">
         {NAV.map((x) => {
           const active = tab === x.id
-          const Icon = x.icon
+          const Icon = navIcon(x, edition)
           return (
             <button
               key={x.id}

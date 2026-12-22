@@ -12,7 +12,7 @@
  */
 import { createStore, get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval'
 import { config } from '../../config'
-import { SEED_BREWERIES, SEED_STOPS } from '../../data/stops'
+import { SEED_BREWERIES, SEED_COSTABLANCA, SEED_STOPS } from '../../data/stops'
 import { uuid } from '../geo'
 import {
   BackendError,
@@ -22,6 +22,8 @@ import {
   type LocationRow,
   type Photo,
   type Profile,
+  type RideUpload,
+  type StageRoute,
   type Stop,
   type Dare,
   type Edition,
@@ -31,12 +33,29 @@ import {
 
 const P = 'cmm.demo.'
 const SESSION_KEY = 'cmm.demo.session'
-type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops' | 'dares'
-type RowOf = { profiles: Profile; checklist: ChecklistEntry; locations: LocationRow; photos: Photo; stops: Stop; dares: Dare }
-type Msg = { table: TableName; change: Change<RowOf[TableName]> } | { table: 'settings'; settings: GroupSettings }
+type TableName = 'profiles' | 'checklist' | 'locations' | 'photos' | 'stops' | 'dares' | 'routes' | 'rides'
+const TABLES: TableName[] = ['profiles', 'checklist', 'locations', 'photos', 'stops', 'dares', 'routes', 'rides']
+type RowOf = {
+  profiles: Profile
+  checklist: ChecklistEntry
+  locations: LocationRow
+  photos: Photo
+  stops: Stop
+  dares: Dare
+  routes: StageRoute
+  rides: RideUpload
+}
+type Msg =
+  | { table: TableName; change: Change<RowOf[TableName]> }
+  | { table: 'settings'; settings: GroupSettings }
+  | { table: 'info'; edition: Edition; text: string }
+/** one row per stop: kinds the server allows only once per user/stop (mirrors checklist_one_per_stop) */
+const ONE_PER_STOP = new Set<string>(['gluehwein', 'checkin', 'mass', 'cafe', 'summit', 'finish_drink'])
+const EDITIONS: Edition[] = ['christkindl', 'muenchen', 'costablanca']
+const INFO_KEY = P + 'info'
 const SETTINGS_KEY = P + 'settings'
 const CODES_KEY = P + 'codes'
-const DEFAULT_CODES = (): Record<Edition, string> => ({ christkindl: config.demoGroupCode, muenchen: 'prost' })
+const DEFAULT_CODES = (): Record<Edition, string> => ({ christkindl: config.demoGroupCode, muenchen: 'prost', costablanca: 'vamos' })
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms + Math.random() * 60))
 
@@ -62,7 +81,7 @@ function write<T extends TableName>(t: T, data: Record<string, RowOf[T]>) {
   localStorage.setItem(P + t, JSON.stringify(data))
 }
 /** stops are a stored table (editable by admin), seeded from SEED_STOPS on first use */
-const ALL_SEED = [...SEED_STOPS, ...SEED_BREWERIES]
+const ALL_SEED = [...SEED_STOPS, ...SEED_BREWERIES, ...SEED_COSTABLANCA]
 function readStops(): Record<string, Stop> {
   const seed = () => Object.fromEntries(ALL_SEED.map((x) => [String(x.id), x]))
   try {
@@ -73,6 +92,7 @@ function readStops(): Record<string, Stop> {
       let dirty = false
       for (const x of Object.values(rows)) if (!x.edition) (x.edition = 'christkindl'), (dirty = true)
       for (const b of SEED_BREWERIES) if (!rows[String(b.id)] && !Object.values(rows).some((x) => x.edition === 'muenchen')) (rows[String(b.id)] = b), (dirty = true)
+      for (const c of SEED_COSTABLANCA) if (!rows[String(c.id)] && !Object.values(rows).some((x) => x.edition === 'costablanca')) (rows[String(c.id)] = c), (dirty = true)
       if (dirty) write('stops', rows)
     }
   } catch {
@@ -86,7 +106,7 @@ const stopsOf = (rows: Record<string, Stop>, ed: Edition) => sortedStops(rows).f
 function readSettings(): GroupSettings {
   try {
     const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') as GroupSettings | null
-    return { edition: v?.edition === 'muenchen' ? 'muenchen' : 'christkindl' }
+    return { edition: v?.edition === 'muenchen' || v?.edition === 'costablanca' ? v.edition : 'christkindl' }
   } catch {
     return { edition: 'christkindl' }
   }
@@ -96,6 +116,13 @@ function readCodes(): Record<Edition, string> {
     return { ...DEFAULT_CODES(), ...(JSON.parse(localStorage.getItem(CODES_KEY) || '{}') as Partial<Record<Edition, string>>) }
   } catch {
     return DEFAULT_CODES()
+  }
+}
+function readInfo(): Partial<Record<Edition, string>> {
+  try {
+    return JSON.parse(localStorage.getItem(INFO_KEY) || '{}') as Partial<Record<Edition, string>>
+  } catch {
+    return {}
   }
 }
 const inEdition = <T extends { edition?: Edition }>(rows: T[], ed: Edition) => rows.filter((r) => (r.edition ?? 'christkindl') === ed)
@@ -112,6 +139,10 @@ export function createLocalBackend(): Backend {
         h.settings?.(m.settings)
         continue
       }
+      if (m.table === 'info') {
+        if (m.edition === readSettings().edition) h.info?.(m.text)
+        continue
+      }
       const fn = h[m.table] as ((c: Change<unknown>) => void) | undefined
       fn?.(m.change)
     }
@@ -121,9 +152,13 @@ export function createLocalBackend(): Backend {
   if (!channel && typeof window !== 'undefined') {
     window.addEventListener('storage', (e) => {
       if (e.key === SETTINGS_KEY) return deliver({ table: 'settings', settings: readSettings() })
+      if (e.key === INFO_KEY) {
+        const ed = readSettings().edition
+        return deliver({ table: 'info', edition: ed, text: readInfo()[ed] ?? '' })
+      }
       if (!e.key?.startsWith(P)) return
       const table = e.key.slice(P.length) as TableName
-      if (!['profiles', 'checklist', 'locations', 'photos', 'stops', 'dares'].includes(table)) return
+      if (!TABLES.includes(table)) return
       const oldV: Record<string, unknown> = JSON.parse(e.oldValue || '{}')
       const newV: Record<string, unknown> = JSON.parse(e.newValue || '{}')
       for (const [k, v] of Object.entries(newV))
@@ -224,6 +259,9 @@ export function createLocalBackend(): Backend {
         locations: Object.values(read('locations')),
         photos: norm(Object.values(read('photos'))),
         dares: norm(Object.values(read('dares'))),
+        routes: norm(Object.values(read('routes'))).sort((a, b) => a.day - b.day),
+        rides: norm(Object.values(read('rides'))),
+        info: readInfo()[ed] ?? '',
       }
     },
 
@@ -246,7 +284,7 @@ export function createLocalBackend(): Backend {
         throw new BackendError('unknown', 'checklist_stop_required')
       const ed = readSettings().edition
       const mine = (r: ChecklistEntry) => r.user_id === id && (r.edition ?? 'christkindl') === (entry.edition ?? ed)
-      if (entry.kind === 'gluehwein' || entry.kind === 'checkin' || entry.kind === 'mass') {
+      if (ONE_PER_STOP.has(entry.kind)) {
         const dup = Object.values(rows).find((r) => mine(r) && r.kind === entry.kind && r.stop_id === entry.stop_id)
         if (dup) return dup
       }
@@ -285,7 +323,8 @@ export function createLocalBackend(): Backend {
         lng: l.lng,
         accuracy: l.accuracy,
         updated_at: now,
-        regroup_at: l.regroup ? now : (rows[id]?.regroup_at ?? null),
+        regroup_at: l.regroup || l.alert ? now : (rows[id]?.regroup_at ?? null),
+        alert: l.regroup || l.alert ? (l.alert ?? 'lost') : (rows[id]?.alert ?? null),
       }
       rows[id] = row
       write('locations', rows)
@@ -364,13 +403,20 @@ export function createLocalBackend(): Backend {
           id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1,
           order: list.filter((x) => x.edition === ed).reduce((m, x) => Math.max(m, x.order), 0) + 1,
           ...input,
+          kind: input.kind ?? 'checkpoint',
+          day: input.day ?? null,
+          foot_lat: input.foot_lat ?? null,
+          foot_lng: input.foot_lng ?? null,
           edition: ed,
         }
       } else {
         const cur = rows[String(id)]
         if (!cur) throw new BackendError('unknown', 'stop not found')
-        stop = { ...cur, ...input }
+        // like admin_upsert_stop: kind is kept when not given, day / foot are set as given (null clears)
+        stop = { ...cur, ...input, kind: input.kind ?? cur.kind ?? 'checkpoint', day: input.day ?? null, foot_lat: input.foot_lat ?? null, foot_lng: input.foot_lng ?? null }
       }
+      if (stop.day != null && (stop.day < 1 || stop.day > 14)) throw new BackendError('unknown', 'stops_day_check')
+      if ((stop.foot_lat == null) !== (stop.foot_lng == null)) throw new BackendError('unknown', 'stops_foot_check')
       rows[String(stop.id)] = stop
       write('stops', rows)
       emit({ table: 'stops', change: { type: 'upsert', row: stop } })
@@ -465,7 +511,7 @@ export function createLocalBackend(): Backend {
     async adminSetEdition(edition) {
       await delay()
       requireMember()
-      if (edition !== 'christkindl' && edition !== 'muenchen') throw new BackendError('unknown', 'bad_edition')
+      if (!EDITIONS.includes(edition)) throw new BackendError('unknown', 'bad_edition')
       const settings: GroupSettings = { edition }
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
       emit({ table: 'settings', settings })
@@ -485,9 +531,105 @@ export function createLocalBackend(): Backend {
       return readCodes()
     },
 
+    // ---- costablanca: routes, rides, info ----
+    async adminUpsertRoute(r) {
+      await delay()
+      requireMember()
+      const ed = readSettings().edition
+      if (r.day < 1 || r.day > 14) throw new BackendError('unknown', 'routes_day_check')
+      if (!r.name.trim()) throw new BackendError('unknown', 'routes_name_check')
+      const rows = read('routes')
+      // edit by id; otherwise the same day of the active edition is replaced (unique edition+day)
+      const cur = (r.id ? rows[r.id] : undefined) ?? Object.values(rows).find((x) => x.edition === ed && x.day === r.day)
+      const route: StageRoute = {
+        id: cur?.id ?? r.id ?? uuid(),
+        edition: cur?.edition ?? ed,
+        day: r.day,
+        name: r.name.trim(),
+        source_url: r.source_url?.trim() || null,
+        distance_m: r.distance_m,
+        elevation_gain_m: r.elevation_gain_m,
+        points: r.points,
+        created_at: cur?.created_at ?? new Date().toISOString(),
+      }
+      // moving by id onto a day that already has another route is a unique violation, like in SQL
+      if (Object.values(rows).some((x) => x.id !== route.id && x.edition === route.edition && x.day === route.day))
+        throw new BackendError('unknown', 'routes_edition_day_key')
+      rows[route.id] = route
+      write('routes', rows)
+      emit({ table: 'routes', change: { type: 'upsert', row: route } })
+      return route
+    },
+
+    async adminDeleteRoute(id) {
+      await delay()
+      requireMember()
+      const rows = read('routes')
+      if (!rows[id]) return
+      delete rows[id]
+      write('routes', rows)
+      emit({ table: 'routes', change: { type: 'delete', key: id } })
+    },
+
+    async uploadRide({ gpx, ...r }) {
+      await delay(300)
+      const me = requireMember()
+      const rows = read('rides')
+      if (rows[r.id]) return rows[r.id] // idempotent retry
+      if (r.day < 1 || r.day > 14) throw new BackendError('unknown', 'rides_day_check')
+      if (gpx) await idbSet(`${me}/${r.id}.gpx`, gpx, blobStore)
+      const row: RideUpload = {
+        id: r.id,
+        user_id: me,
+        edition: readSettings().edition,
+        day: r.day,
+        distance_m: r.distance_m,
+        elevation_gain_m: r.elevation_gain_m,
+        moving_time_s: Math.round(r.moving_time_s),
+        started_at: r.started_at,
+        climbs: r.climbs,
+        source_url: r.source_url,
+        created_at: new Date().toISOString(),
+      }
+      rows[row.id] = row
+      write('rides', rows)
+      emit({ table: 'rides', change: { type: 'upsert', row } })
+      return row
+    },
+
+    async deleteRide(id) {
+      await delay()
+      const me = requireMember()
+      const rows = read('rides')
+      const row = rows[id]
+      if (!row) return
+      if (row.user_id !== me) throw new BackendError('unknown', 'RLS: can only delete own rides')
+      delete rows[id]
+      write('rides', rows)
+      await idbDel(`${me}/${id}.gpx`, blobStore).catch(() => {})
+      emit({ table: 'rides', change: { type: 'delete', key: id } })
+    },
+
+    async adminSetInfo(text) {
+      await delay()
+      requireMember()
+      if (text.length > 20000) throw new BackendError('unknown', 'info_text_check')
+      const ed = readSettings().edition
+      localStorage.setItem(INFO_KEY, JSON.stringify({ ...readInfo(), [ed]: text }))
+      emit({ table: 'info', edition: ed, text })
+    },
+
     async adminDeleteMember(userId) {
       await delay()
       requireMember()
+      const rides = read('rides') // cascade like the FK on marathon.rides
+      for (const [k, r] of Object.entries(rides))
+        if (r.user_id === userId) {
+          delete rides[k]
+          await idbDel(`${userId}/${k}.gpx`, blobStore).catch(() => {})
+          emit({ table: 'rides', change: { type: 'delete', key: k } })
+        }
+      write('rides', rides)
       const dares = read('dares') // cascade like the FK on marathon.dares
       for (const [k, d] of Object.entries(dares))
         if (d.from_user === userId || d.to_user === userId) {

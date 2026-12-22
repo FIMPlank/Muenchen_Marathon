@@ -3,6 +3,7 @@ import { Siren } from 'lucide-react'
 import { useApp } from '../store/appStore'
 import { backend } from '../lib/backend'
 import { useT } from '../i18n'
+import { RideAlerts } from './safety/RideAlerts'
 
 const ARM_MS = 3000
 
@@ -11,6 +12,7 @@ export function RegroupButton({ className = '' }: { className?: string }) {
   const t = useT()
   const [armed, setArmed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const cbc = useApp((s) => s.edition) === 'costablanca'
 
   useEffect(() => {
     if (!armed) return
@@ -45,7 +47,7 @@ export function RegroupButton({ className = '' }: { className?: string }) {
 
   const R = 22
   const C = 2 * Math.PI * R
-  return (
+  const sos = (
     <button
       data-testid="btn-regroup"
       onClick={onTap}
@@ -82,5 +84,12 @@ export function RegroupButton({ className = '' }: { className?: string }) {
       </span>
       <style>{`@keyframes cmm-countdown { from { stroke-dashoffset: 0 } to { stroke-dashoffset: ${C} } }`}</style>
     </button>
+  )
+  if (!cbc) return sos
+  return (
+    <div className="flex items-center gap-2">
+      {sos}
+      {!armed && <RideAlerts />}
+    </div>
   )
 }

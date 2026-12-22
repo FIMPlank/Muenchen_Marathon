@@ -6,6 +6,7 @@ import { Avatar } from './Avatar'
 import { BreweryCard } from './cards/BreweryCard'
 import { BossEncounter } from './bosses/BossEncounter'
 import { NavChooser } from './map/NavChooser'
+import { CbcStopActions } from './rennbuch/CbcStopActions'
 import { useT } from '../i18n'
 import { stopStatuses, useApp } from '../store/appStore'
 import { distanceM, formatDistance } from '../lib/geo'
@@ -27,6 +28,7 @@ export function StopSheet() {
   const toggleGluehwein = useApp((s) => s.toggleGluehwein)
   const checkIn = useApp((s) => s.checkIn)
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const toggleMass = useApp((s) => s.toggleMass)
   const addTreat = useApp((s) => (s.edition === 'muenchen' ? s.addBrotzeit : s.addTreat))
   const removeEntry = useApp((s) => s.removeEntry)
@@ -84,7 +86,7 @@ export function StopSheet() {
         title={<span className="block">{stop.name}</span>}
       >
         <div className="flex flex-col gap-6 pb-2">
-          {muc && <BossEncounter stop={stop} variant="full" />}
+          {(muc || (cbc && stop.kind === 'summit')) && <BossEncounter stop={stop} variant="full" />}
 
           {/* lead + race stats */}
           <div>
@@ -104,7 +106,9 @@ export function StopSheet() {
           )}
 
           {/* hero: Verpflegung / Glühwein */}
-          {!muc && (
+          {cbc && <CbcStopActions stop={stop} />}
+
+          {!muc && !cbc && (
           <button
             data-testid={muc ? 'stop-mass-toggle' : 'stop-gluehwein-toggle'}
             aria-pressed={!!myGluehwein}
@@ -149,7 +153,7 @@ export function StopSheet() {
           )}
 
           {/* treats */}
-          <section>
+          {!cbc && <section>
             <Label>{foodName}</Label>
             {myTreats.length > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
@@ -181,7 +185,7 @@ export function StopSheet() {
                 <Plus size={22} strokeWidth={2.6} />
               </button>
             </form>
-          </section>
+          </section>}
 
           {/* runners who passed here */}
           {visitors.length > 0 && (

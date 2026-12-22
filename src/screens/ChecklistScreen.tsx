@@ -17,6 +17,7 @@ import { ScoreHud } from '../components/cards/ScoreHud'
 import { BrotzeitSlots, FoodPickup } from '../components/cards/BrotzeitInventory'
 import { comboOf } from '../components/cards/palette'
 import type { ChecklistEntry, Stop } from '../lib/backend/types'
+import { Rennbuch } from '../components/rennbuch/Rennbuch'
 
 /** ETAPPEN: personal race passport — stats, split sheet, fuel (treats). */
 export function ChecklistScreen() {
@@ -108,6 +109,7 @@ export function ChecklistScreen() {
   }
 
   if (!me) return null
+  if (edition === 'costablanca') return <Rennbuch />
   const treatCount = Math.min(treats.length, goal)
   const fuelDone = treatCount >= goal
 

@@ -8,6 +8,7 @@ import { AVATAR_COLORS, AVATAR_EMOJIS, AVATAR_EMOJIS_MUC } from '../data/avatars
 import { SEED_BREWERIES, SEED_STOPS } from '../data/stops'
 import { LANGS } from '../i18n/strings'
 import { CoursePoster } from '../components/brand/CoursePoster'
+import { CostaPoster } from '../components/join/CostaPoster'
 import { RaceBib } from '../components/brand/RaceBib'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { HeroTitle } from '../components/join/HeroTitle'
@@ -25,9 +26,10 @@ export function JoinScreen() {
   const setMe = useApp((s) => s.setMe)
   const lang = useApp((s) => s.lang)
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const setLang = useApp((s) => s.setLang)
   const [name, setName] = useState('')
-  const emojis = muc ? AVATAR_EMOJIS_MUC : AVATAR_EMOJIS
+  const emojis = cbc ? AVATAR_EMOJIS_CBC : muc ? AVATAR_EMOJIS_MUC : AVATAR_EMOJIS
   const [emoji, setEmoji] = useState(() => emojis[Math.floor(Math.random() * emojis.length)])
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)])
   const [code, setCode] = useState('')
@@ -95,9 +97,13 @@ export function JoinScreen() {
                 className="pointer-events-none absolute -right-2 top-1/2 -translate-y-1/2 select-none font-display leading-none text-transparent [-webkit-text-stroke:1px_rgb(var(--paper-rgb)/.09)]"
                 style={{ fontSize: 'min(30cqw, 19rem)' }}
               >
-                26
+                {cbc ? '27' : '26'}
               </span>
-              <CoursePoster stops={muc ? SEED_BREWERIES : SEED_STOPS} labels className="relative mx-auto h-full max-h-[56vh] w-full @2xl:max-h-none" />
+              {cbc ? (
+                <CostaPoster className="relative mx-auto h-full max-h-[56vh] w-full drop-shadow-[6px_6px_0_rgb(var(--paper-rgb)/.9)] @2xl:max-h-none" />
+              ) : (
+                <CoursePoster stops={muc ? SEED_BREWERIES : SEED_STOPS} labels className="relative mx-auto h-full max-h-[56vh] w-full @2xl:max-h-none" />
+              )}
             </div>
           </div>
 
@@ -232,6 +238,9 @@ export function JoinScreen() {
     </div>
   )
 }
+
+/** Costa Blanca Classic avatars: road-cycling week on the Mediterranean */
+const AVATAR_EMOJIS_CBC = ['🚴', '🚲', '☀️', '🍊', '🌴', '⛰️', '🌊', '☕', '🥐', '🏅', '🦅', '🐐', '🍋', '🏖️', '⭐', '🎽']
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (

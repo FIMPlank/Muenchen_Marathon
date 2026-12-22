@@ -27,3 +27,13 @@ export const SEED_BREWERIES: Stop[] = [
   { id: 105, order: 5, name: 'Hofbräuhaus', subtitle: 'Platzl 9', lat: 48.1376, lng: 11.5799, radius_m: 60, edition: 'muenchen' },
   { id: 106, order: 6, name: 'ZIEL: Paulaner am Nockherberg', subtitle: 'Hochstr. 77', lat: 48.1215, lng: 11.5862, radius_m: 60, edition: 'muenchen' },
 ]
+
+/**
+ * Costa Blanca Classic: example checkpoints (ids 201..203), edit them in the admin.
+ * Mirror of the seed in *_costablanca.sql. The foot of the Coll de Rates climb (Parcent) is APPROXIMATE.
+ */
+export const SEED_COSTABLANCA: Stop[] = [
+  { id: 201, order: 1, name: 'Dénia · Start/Ziel', subtitle: 'Strand', lat: 38.8408, lng: 0.1057, radius_m: 100, edition: 'costablanca', kind: 'finish', day: null, foot_lat: null, foot_lng: null },
+  { id: 202, order: 2, name: 'Coll de Rates', subtitle: 'Gipfel · Fußpunkt Parcent ca. (ungefähr)', lat: 38.7186, lng: -0.087, radius_m: 80, edition: 'costablanca', kind: 'summit', day: null, foot_lat: 38.73, foot_lng: -0.112 },
+  { id: 203, order: 3, name: 'Café in Jalón/Xaló', subtitle: 'Beispiel – im Admin anpassen', lat: 38.7405, lng: -0.0094, radius_m: 60, edition: 'costablanca', kind: 'cafe', day: null, foot_lat: null, foot_lng: null },
+]

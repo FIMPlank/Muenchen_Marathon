@@ -13,6 +13,7 @@ import { bibNumbers, formatBib } from '../lib/brand'
 import { ArcadeBoard, PixelTrophies } from '../components/group/ArcadeBoard'
 import { BossLedger } from '../components/bosses/BossLedger'
 import { MiniCard } from '../components/cards/BreweryCard'
+import { CbcStandings } from '../components/jerseys/Trikots'
 
 /** WERTUNG: official results sheet — podium, results table, checkpoint matrix. */
 export function GroupScreen() {
@@ -25,6 +26,7 @@ export function GroupScreen() {
   const checklist = useApp((s) => s.checklist)
   const locations = useApp((s) => s.locations)
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const selectStop = useApp((s) => s.selectStop)
   const setTab = useApp((s) => s.setTab)
 
@@ -88,6 +90,8 @@ export function GroupScreen() {
     return { text: ago(l.updated_at, now), state: stale ? 'stale' : 'fresh' }
   }
   const dot = (s: 'fresh' | 'stale' | 'none') => (s === 'fresh' ? 'bg-sky-400' : s === 'stale' ? 'bg-gold-400' : 'bg-faint')
+
+  if (cbc) return <CbcStandings />
 
   return (
     <section className="px-4 pb-12 pt-3 sm:px-6 lg:pt-6">
