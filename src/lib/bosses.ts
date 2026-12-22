@@ -1,10 +1,12 @@
 import type { Stop } from './backend/types'
+
+type StopLike = Pick<Stop, 'id' | 'name'> & Partial<Pick<Stop, 'kind' | 'edition'>>
 /**
  * Brewery bosses (München edition). CONTRACT shared by the design agent (visuals)
  * and the implementation agent (data + logic). Visual components live in
  * src/components/bosses/ and must accept exactly these props.
  */
-export type BossId = 'loewenbraeu' | 'augustiner' | 'hacker' | 'spaten' | 'hofbraeu' | 'paulaner' | 'wirt'
+export type BossId = 'loewenbraeu' | 'augustiner' | 'hacker' | 'spaten' | 'hofbraeu' | 'paulaner' | 'wirt' | 'abuelo' | 'subida'
 
 /** 'idle' = waiting · 'angry' = just took a hit (play ~900 ms) · 'defeated' = HP 0 (explode once, then rubble) */
 export type BossMood = 'idle' | 'angry' | 'defeated'
@@ -158,6 +160,37 @@ export const BOSSES: Record<BossId, BossDef> = {
     defeatLine: 'Bassd scho… geh, schenk i dir oans ei.',
     loot: 'Wirts-Schürze',
   },
+  abuelo: {
+    id: 'abuelo',
+    name: 'El Abuelo del Coll',
+    subtext: '¿Ya estás cansado? Mi burro sube más rápido.',
+    taunts: [
+      '¡Más rápido, chaval! Mi burro ya está arriba.',
+      'Ihr Radler mit euren Carbon-Rädchen… pfff.',
+      '¿Eso es una bici? Mi Vespa tiene más fuerza.',
+      'Hace 60 años subía esto con sandalias.',
+      'Trink Wasser, Gringo. Und mach Platz!',
+      '¡Ay, qué calor! Aber ihr schwitzt mehr.',
+      'Noch 3 Kehren. Oder 13. Ich hab aufgehört zu zählen.',
+    ],
+    defeatLine: 'Vale, vale… ¡Ihr habt gewonnen! Un café?',
+    loot: 'Abuelo-Sombrero',
+  },
+  subida: {
+    id: 'subida',
+    name: 'La Subida',
+    subtext: 'Ich bin steil. Und ich bleibe steil.',
+    taunts: [
+      'Zwölf Prozent. Und das ist erst die Einleitung.',
+      'Schon wieder ein Gang runter? Süß.',
+      'Ich hab Zeit. Bis zum Sonnenuntergang.',
+      'Sieh nach oben. Nein, da ist nicht der Gipfel.',
+      'Meine Serpentinen kennen dein Herz. Es rast.',
+      'Sol, sol, sol… und kein Schatten.',
+    ],
+    defeatLine: 'Pfff… geschafft. Genieß die Abfahrt.',
+    loot: 'Bergkönig-Krone',
+  },
 }
 
 /** boss order in the tour (final boss last) */
@@ -173,16 +206,24 @@ const KEYWORDS: [RegExp, BossId][] = [
   [/paulaner|nockherberg/i, 'paulaner'],
 ]
 
-export function bossIdForStop(stop: Pick<Stop, 'id' | 'name'>): BossId {
+export function bossIdForStop(stop: StopLike): BossId {
+  if (stop.edition === 'costablanca') return /rates/i.test(stop.name) ? 'abuelo' : 'subida'
   if (BY_ID[stop.id]) return BY_ID[stop.id]
   for (const [re, id] of KEYWORDS) if (re.test(stop.name)) return id
   return 'wirt'
 }
-export function bossForStop(stop: Pick<Stop, 'id' | 'name'>): BossDef {
+export function bossForStop(stop: StopLike): BossDef {
   return BOSSES[bossIdForStop(stop)]
 }
-export function kickerFor(stop: Pick<Stop, 'id' | 'name' | 'order'>): string {
+/** boss encounters exist for every München stop and for costablanca summits only */
+export function hasBoss(stop: Pick<Stop, 'edition' | 'kind'> | null | undefined, edition: string): boolean {
+  if (!stop) return false
+  if (edition === 'muenchen') return true
+  return edition === 'costablanca' && stop.kind === 'summit'
+}
+export function kickerFor(stop: StopLike & Pick<Stop, 'order'>): string {
   const boss = bossForStop(stop)
+  if (stop.edition === 'costablanca') return `GIPFEL-BOSS · ${stop.name.toUpperCase()}`
   const name = stop.name.replace(/^ZIEL:\s*/i, '').toUpperCase()
   if (boss.final) return `FINAL BOSS · ${name}`
   return `BOSS ${String(stop.order).padStart(2, '0')} · ${name}`

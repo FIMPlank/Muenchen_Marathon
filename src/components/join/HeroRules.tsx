@@ -6,8 +6,15 @@ import { useApp } from '../../store/appStore'
 export function HeroRules({ className = '' }: { className?: string }) {
   const t = useT()
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const finish = [...SEED_STOPS].sort((a, b) => b.order - a.order)[0]
-  const rules = muc
+  const rules = cbc
+    ? [
+        { k: t('cbcRule1'), v: t('cbcRule1Hint') },
+        { k: t('cbcRule2'), v: t('cbcRule2Hint') },
+        { k: t('cbcRule3'), v: t('cbcRule3Hint') },
+      ]
+    : muc
     ? [
         { k: t('gluehwein'), v: t('gluehweinHint') },
         { k: t('muenchenJokerTitle'), v: t('muenchenJokerHint') },

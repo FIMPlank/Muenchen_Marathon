@@ -7,6 +7,7 @@ import { EditionAdmin } from '../components/admin/EditionAdmin'
 import { useApp } from '../store/appStore'
 import { MembersAdmin } from '../components/admin/MembersAdmin'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { RouteUpload } from '../components/rides/RouteUpload'
 
 /** Organiser tools: manage markets (checkpoints) and members. No extra login by design. */
 export function AdminScreen() {
@@ -23,8 +24,15 @@ export function AdminScreen() {
 
       <EditionAdmin />
       <p className="font-condensed text-[0.72rem] tracking-[0.14em] text-faint">
-        {t('adminEditionStopsNote', { name: t(edition === 'muenchen' ? 'adminEditionMuenchen' : 'adminEditionChristkindl') })}
+        {t('adminEditionStopsNote', { name: t(edition === 'muenchen' ? 'adminEditionMuenchen' : edition === 'costablanca' ? 'cbcGameAdminEdition' : 'adminEditionChristkindl') })}
       </p>
+
+      {edition === 'costablanca' && (
+        <section data-testid="admin-routes" className="space-y-3">
+          <div className="eyebrow">{t('cbcGameAdminRoutes')}</div>
+          <RouteUpload />
+        </section>
+      )}
 
       {twoCol ? (
         <div className="grid grid-cols-2 items-start gap-8">

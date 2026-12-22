@@ -6,7 +6,8 @@ import { backend } from '../../lib/backend'
 import type { Edition } from '../../lib/backend/types'
 import { ConfirmDialog } from './ConfirmDialog'
 
-const EDITIONS: Edition[] = ['christkindl', 'muenchen']
+const EDITIONS: Edition[] = ['christkindl', 'muenchen', 'costablanca']
+const EMPTY: Record<Edition, string> = { christkindl: '', muenchen: '', costablanca: '' }
 
 /** Admin: switch the active edition for the whole group + edit each edition's join code. */
 export function EditionAdmin() {
@@ -15,10 +16,10 @@ export function EditionAdmin() {
   const toast = useApp((s) => s.toast)
   const [pending, setPending] = useState<Edition | null>(null)
   const [busy, setBusy] = useState(false)
-  const [codes, setCodes] = useState<Record<Edition, string>>({ christkindl: '', muenchen: '' })
-  const [saved, setSaved] = useState<Record<Edition, string>>({ christkindl: '', muenchen: '' })
+  const [codes, setCodes] = useState<Record<Edition, string>>(EMPTY)
+  const [saved, setSaved] = useState<Record<Edition, string>>(EMPTY)
 
-  const name = (e: Edition) => t(e === 'muenchen' ? 'adminEditionMuenchen' : 'adminEditionChristkindl')
+  const name = (e: Edition) => t(e === 'muenchen' ? 'adminEditionMuenchen' : e === 'costablanca' ? 'cbcGameAdminEdition' : 'adminEditionChristkindl')
   const fail = (e: unknown) => toast(t('error', { msg: String((e as Error)?.message ?? e) }), 'error')
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function EditionAdmin() {
       .adminGetGroupCodes()
       .then((c) => {
         if (!alive) return
-        const v = { christkindl: c.christkindl ?? '', muenchen: c.muenchen ?? '' }
+        const v = { christkindl: c.christkindl ?? '', muenchen: c.muenchen ?? '', costablanca: c.costablanca ?? '' }
         setCodes(v)
         setSaved(v)
       })
@@ -76,7 +77,7 @@ export function EditionAdmin() {
         <div className="eyebrow">{t('adminEditionTitle')}</div>
         <p className="mt-2 font-serif text-[1.05rem] leading-snug text-muted">{t('adminEditionLead')}</p>
       </div>
-      <div className="grid grid-cols-1 gap-1 rounded-3xl border border-paper/15 p-1 sm:grid-cols-2 sm:rounded-full" role="group">
+      <div className="grid grid-cols-1 gap-1 rounded-3xl border border-paper/15 p-1 sm:grid-cols-3 sm:rounded-full" role="group">
         {EDITIONS.map((e) => (
           <button
             key={e}

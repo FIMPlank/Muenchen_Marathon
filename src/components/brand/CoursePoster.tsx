@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Stop } from '../../lib/backend/types'
-import type { StopStatus } from '../../store/appStore'
+import { useApp, type StopStatus } from '../../store/appStore'
 
 /**
  * Race-course poster drawn from the real stop coordinates (equirectangular projection).
@@ -22,6 +22,7 @@ export function CoursePoster({
   animate?: boolean
   labels?: boolean
 }) {
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const W = 400
   const H = 520
   const P = 46
@@ -29,7 +30,7 @@ export function CoursePoster({
     const s = [...stops].sort((a, b) => a.order - b.order)
     const pts = route && route.length > 1 ? route : s
     const all = [...pts, ...s]
-    const kx = Math.cos((48.14 * Math.PI) / 180)
+    const kx = Math.cos(((cbc ? 38.84 : 48.14) * Math.PI) / 180)
     const xs = all.map((p) => p.lng * kx)
     const ys = all.map((p) => p.lat)
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -39,7 +40,7 @@ export function CoursePoster({
     const proj = (p: { lat: number; lng: number }) => [ox + (p.lng * kx - minX) * scale, oy + (maxY - p.lat) * scale] as const
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${proj(p)[0].toFixed(1)} ${proj(p)[1].toFixed(1)}`).join(' ')
     return { s, proj, path }
-  }, [stops, route])
+  }, [stops, route, cbc])
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Streckenplan">

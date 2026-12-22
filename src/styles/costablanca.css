@@ -1,0 +1,284 @@
+/* =====================================================================
+   COSTA BLANCA CLASSIC  ·  <html data-edition="costablanca">
+   Retro cycling-race poster × Mediterranean. Sun-bleached cream paper, ink-navy type,
+   sea turquoise, Valencia orange, terracotta; a thin red/yellow stripe as the Spanish nod.
+   LIGHT theme. Same token names as the other editions, roles inverted:
+     ink-*   = paper shades (950 lightest … 500 darkest)   paper = ink navy (text / inverted fills)
+     race-*  = Valencia orange (white text on 500)           sky-* = sea turquoise
+     gold-*  = Spanish yellow (text-safe at 200–400)
+   All contrast pairs are AA (≥4.5:1 text on cream / on fills).
+   ===================================================================== */
+:root[data-edition='costablanca'] {
+  color-scheme: light;
+  --paper-rgb: 21 35 63;
+  --chrome-rgb: 251 244 226;
+  --glass-rgb: 251 244 226;
+  --shadow-deep: rgba(21, 35, 63, 0.3);
+  --paper-hover: #243a63;
+  --line: rgb(21 35 63 / 0.16);
+  --line-strong: rgb(21 35 63 / 0.55);
+  --cbc-ink: #15233f;
+  --cbc-red: #c8281e;
+  --cbc-yellow: #f6c945;
+  --cbc-sea: #0f8b9b;
+  --cbc-orange: #f08a24;
+  --cbc-terra: #c8501a;
+
+  --color-ink-950: #fffaf0;
+  --color-ink-900: #f4e9cf;
+  --color-ink-850: #fbf4e2;
+  --color-ink-800: #fffaf0;
+  --color-ink-700: #ead9b3;
+  --color-ink-600: #dcc99d;
+  --color-ink-500: #c9b384;
+  --color-paper: #15233f;
+  --color-paper-dim: #2c3e61;
+  --color-muted: #4a586f;
+  --color-faint: #5b677c;
+  --color-snow: #15233f;
+  --color-mist: #4a586f;
+  --color-fog: #5b677c;
+
+  /* Valencia orange: 300–400 are text-safe darks, 500 is the fill (white text 5.3:1) */
+  --color-race-300: #9a3206;
+  --color-race-400: #ad3a08;
+  --color-race-500: #c0410a;
+  --color-race-600: #a33508;
+  --color-race-700: #e9a46f;
+  --color-berry-300: #9a3206;
+  --color-berry-400: #ad3a08;
+  --color-berry-500: #c0410a;
+  --color-berry-600: #a33508;
+  --color-berry-700: #e9a46f;
+  /* sea turquoise */
+  --color-sky-200: #07505c;
+  --color-sky-300: #09677a;
+  --color-sky-400: #0a7684;
+  --color-sky-500: #0b7f8f;
+  --color-sky-600: #0d93a8;
+  --color-sky-700: #8fd0d6;
+  --color-pine-300: #07505c;
+  --color-pine-400: #0a7684;
+  --color-pine-500: #0b7f8f;
+  --color-pine-600: #0d93a8;
+  --color-pine-700: #8fd0d6;
+  /* Spanish yellow / medals */
+  --color-gold-100: #3d2a00;
+  --color-gold-200: #4f3600;
+  --color-gold-300: #6e4b00;
+  --color-gold-400: #8f6200;
+  --color-gold-500: #c78d00;
+  --color-gold-600: #e8b300;
+  --color-gold-700: #f5d36a;
+}
+
+/* ---------------- page: paper, sun rays, grain ---------------- */
+:root[data-edition='costablanca'] body {
+  background-color: var(--color-ink-900);
+  background-image:
+    radial-gradient(60% 40% at 100% 0%, rgba(240, 138, 36, 0.2) 0%, transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(15, 139, 155, 0.14) 0%, transparent 70%);
+}
+:root[data-edition='costablanca'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 188deg at 108% -8%, rgba(246, 201, 69, 0.2) 0 5deg, transparent 5deg 10deg);
+  -webkit-mask-image: radial-gradient(75% 60% at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(75% 60% at 100% 0%, #000 0%, transparent 72%);
+}
+:root[data-edition='costablanca'] body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .14 0 0 0 0 .25 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.1;
+}
+:root[data-edition='costablanca'] ::selection { background: var(--color-race-500); color: #fff; }
+:root[data-edition='costablanca'] :focus-visible { outline: 3px solid var(--color-race-500); outline-offset: 3px; border-radius: 8px; }
+
+/* risograph halftone: add class cbc-halftone to a positioned element */
+.cbc-halftone::after,
+:root[data-edition='costablanca'] .cbc-poster-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(21 35 63 / 0.55) 1.1px, transparent 1.4px);
+  background-size: 7px 7px;
+  -webkit-mask-image: radial-gradient(70% 90% at 100% 0%, rgba(0, 0, 0, 0.5), transparent 70%);
+  mask-image: radial-gradient(70% 90% at 100% 0%, rgba(0, 0, 0, 0.5), transparent 70%);
+}
+
+/* ---------------- typography ---------------- */
+:root[data-edition='costablanca'] .font-display { letter-spacing: -0.02em; font-weight: 880; }
+:root[data-edition='costablanca'] .eyebrow { color: var(--color-muted); letter-spacing: 0.22em; }
+:root[data-edition='costablanca'] .font-serif { letter-spacing: 0; }
+
+/* ---------------- surfaces: paper cards, thin ink rules, offset print shadows ---------------- */
+:root[data-edition='costablanca'] .surface {
+  background: var(--color-ink-850);
+  border: 1.5px solid rgb(21 35 63 / 0.7);
+  border-radius: 0.85rem;
+}
+:root[data-edition='costablanca'] .surface-raised,
+:root[data-edition='costablanca'] .card {
+  background: var(--color-ink-800);
+  border: 1.5px solid var(--cbc-ink);
+  border-radius: 0.85rem;
+  box-shadow: 4px 4px 0 var(--cbc-ink);
+}
+:root[data-edition='costablanca'] .surface-paper { border-radius: 0.85rem; }
+:root[data-edition='costablanca'] .chrome,
+:root[data-edition='costablanca'] .glass,
+:root[data-edition='costablanca'] .glass-strong {
+  background: rgb(251 244 226 / 0.94);
+  border: 1.5px solid var(--cbc-ink);
+  box-shadow: 3px 3px 0 var(--cbc-ink);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-edition='costablanca'] .rule,
+:root[data-edition='costablanca'] .divider { background: rgb(21 35 63 / 0.3); }
+:root[data-edition='costablanca'] .ring-gold,
+:root[data-edition='costablanca'] .ring-accent { box-shadow: 0 0 0 2px var(--color-race-500), 4px 4px 0 var(--cbc-ink); }
+
+/* Info screen poster header */
+:root[data-edition='costablanca'] .cbc-poster-head {
+  background: var(--color-ink-850);
+  border: 2px solid var(--cbc-ink);
+  border-radius: 0.85rem;
+  box-shadow: 5px 5px 0 var(--cbc-ink);
+}
+:root[data-edition='costablanca'] .cbc-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 190deg at 100% 100%, rgba(246, 201, 69, 0.4) 0 6deg, transparent 6deg 12deg);
+  -webkit-mask-image: radial-gradient(90% 120% at 100% 100%, #000, transparent 75%);
+  mask-image: radial-gradient(90% 120% at 100% 100%, #000, transparent 75%);
+}
+:root[data-edition='costablanca'] .cbc-link { color: var(--color-sky-300); }
+:root[data-edition='costablanca'] .cbc-link:hover { color: var(--color-race-500); }
+
+/* ---------------- buttons: orange primary, ink rules, press-down ---------------- */
+:root[data-edition='costablanca'] .btn,
+:root[data-edition='costablanca'] .btn-primary,
+:root[data-edition='costablanca'] .btn-paper,
+:root[data-edition='costablanca'] .btn-outline,
+:root[data-edition='costablanca'] .btn-ghost,
+:root[data-edition='costablanca'] .btn-gold,
+:root[data-edition='costablanca'] .btn-red,
+:root[data-edition='costablanca'] .btn-pine {
+  border: 2px solid var(--cbc-ink);
+  border-radius: 0.8rem;
+  letter-spacing: 0.08em;
+  box-shadow: 3px 3px 0 var(--cbc-ink);
+  transition: transform 120ms var(--ease-spring), box-shadow 120ms, background-color 160ms, opacity 160ms;
+}
+:root[data-edition='costablanca'] .btn-primary,
+:root[data-edition='costablanca'] .btn-gold,
+:root[data-edition='costablanca'] .btn-red { background: var(--color-race-500); color: #fff; }
+:root[data-edition='costablanca'] .btn-primary:hover,
+:root[data-edition='costablanca'] .btn-gold:hover,
+:root[data-edition='costablanca'] .btn-red:hover { background: #a93a08; }
+:root[data-edition='costablanca'] .btn-paper { background: var(--cbc-ink); color: #fffaf0; }
+:root[data-edition='costablanca'] .btn-pine { background: var(--color-sky-500); color: #fff; }
+:root[data-edition='costablanca'] .btn-outline,
+:root[data-edition='costablanca'] .btn-ghost { background: var(--color-ink-800); color: var(--cbc-ink); }
+:root[data-edition='costablanca'] .btn-outline:hover,
+:root[data-edition='costablanca'] .btn-ghost:hover { background: var(--color-ink-700); }
+:root[data-edition='costablanca'] .btn:active { transform: translate(2px, 2px) scale(1); box-shadow: 1px 1px 0 var(--cbc-ink); }
+:root[data-edition='costablanca'] .btn:disabled { box-shadow: none; }
+:root[data-edition='costablanca'] .icon-btn {
+  background: var(--color-ink-800);
+  border: 2px solid var(--cbc-ink);
+  box-shadow: 2px 2px 0 var(--cbc-ink);
+  color: var(--cbc-ink);
+}
+:root[data-edition='costablanca'] .icon-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--cbc-ink); }
+
+/* chips */
+:root[data-edition='costablanca'] .chip {
+  background: var(--color-ink-800);
+  border: 1.5px solid rgb(21 35 63 / 0.7);
+  border-radius: 0.6rem;
+  color: var(--cbc-ink);
+}
+:root[data-edition='costablanca'] .chip:hover { border-color: var(--cbc-ink); background: var(--color-ink-700); }
+:root[data-edition='costablanca'] .chip-on,
+:root[data-edition='costablanca'] .chip-on:hover { background: var(--cbc-ink); color: #fffaf0 !important; border-color: var(--cbc-ink); box-shadow: 2px 2px 0 var(--color-race-500); }
+
+/* inputs */
+:root[data-edition='costablanca'] .input {
+  background: #fffdf6;
+  border: 2px solid var(--cbc-ink);
+  border-radius: 0.8rem;
+  color: var(--cbc-ink);
+}
+:root[data-edition='costablanca'] .input::placeholder { color: #6a7487; }
+:root[data-edition='costablanca'] .input:focus { border-color: var(--color-race-500); box-shadow: 3px 3px 0 var(--color-race-500); }
+
+/* ---------------- header / dock / rail ---------------- */
+:root[data-edition='costablanca'] header .chrome { border-radius: 0.95rem; }
+:root[data-edition='costablanca'] nav[aria-label='Navigation'] .chrome { border-radius: 1rem; }
+:root[data-edition='costablanca'] nav[aria-label='Navigation'] button[aria-current='page'] { background: var(--cbc-ink); color: #fffaf0; }
+:root[data-edition='costablanca'] aside {
+  background: rgb(251 244 226 / 0.94);
+  border-right: 2px solid var(--cbc-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-edition='costablanca'] aside::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -7px;
+  width: 4px;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--cbc-red) 0 33%, var(--cbc-yellow) 33% 66%, var(--cbc-red) 66%);
+  opacity: 0.9;
+}
+/* the scrims under the floating chrome */
+:root[data-edition='costablanca'] .from-ink-900 { --tw-gradient-from: var(--color-ink-900); }
+
+/* ---------------- map: warm print tiles ---------------- */
+:root[data-edition='costablanca'] .leaflet-container { background: #e9dcb9; }
+:root[data-edition='costablanca'] .map-tiles-premium {
+  filter: sepia(0.42) saturate(1.25) hue-rotate(-8deg) contrast(0.94) brightness(1.03);
+}
+:root[data-edition='costablanca'] .leaflet-control-attribution {
+  background: rgb(251 244 226 / 0.9) !important;
+  color: var(--color-muted) !important;
+  border-radius: 6px 0 0 0;
+}
+:root[data-edition='costablanca'] .leaflet-control-attribution a { color: var(--color-sky-300) !important; }
+:root[data-edition='costablanca'] .leaflet-bar a {
+  background: var(--color-ink-800);
+  color: var(--cbc-ink);
+  border: 2px solid var(--cbc-ink);
+}
+/* poster print: red/yellow stripe + dotted grain over the map */
+:root[data-edition='costablanca'] .cmm-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(21 35 63 / 0.5) 0.8px, transparent 1.1px);
+  background-size: 6px 6px;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+}
+
+/* sheets / toasts keep readable on paper */
+:root[data-edition='costablanca'] [role='dialog'] { color: var(--cbc-ink); }
+
+/* short desktop viewports: tighten the join hero so stats stay above the ticker */
+@media (min-width: 1024px) and (max-height: 960px) {
+  :root[data-edition='costablanca'] section ol > li.stagger { padding-block: 0.5rem; }
+  :root[data-edition='costablanca'] section ol > li.stagger > div > div:last-child { font-size: 1rem; line-height: 1.2; }
+  :root[data-edition='costablanca'] section h1 + p,
+  :root[data-edition='costablanca'] section p.font-serif[class*='grid-area'] { font-size: 1.35rem; }
+}

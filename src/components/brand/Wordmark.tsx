@@ -9,15 +9,17 @@ import { useT } from '../../i18n'
  */
 export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'compact' | 'rail' | 'stacked'; className?: string }) {
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
   const t = useT()
-  const [l1, l2] = muc ? ['München', 'Marathon'] : ['Christkindl', 'Marathon']
+  const [l1, l2] = cbc ? ['Costa Blanca', 'Classic'] : muc ? ['München', 'Marathon'] : ['Christkindl', 'Marathon']
+  const yr = cbc ? '2027' : EVENT.year
   if (variant === 'rail')
     return (
       <div className={`flex items-center gap-3 ${className}`}>
         <Mark size={40} />
         <div className="leading-none">
           <div className="font-display text-[1.02rem] leading-[0.95]">{l1}<br />{l2}</div>
-          <div className="mt-1.5 font-serif text-[0.9rem] leading-none text-muted">{muc ? `${t('muenchenEyebrow').split(' · ')[1]} ` : 'München · '}{EVENT.year}</div>
+          <div className="mt-1.5 font-serif text-[0.9rem] leading-none text-muted">{cbc ? 'Dénia · ' : muc ? `${t('muenchenEyebrow').split(' · ')[1]} ` : 'München · '}{yr}</div>
         </div>
       </div>
     )
@@ -25,10 +27,10 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
     return (
       <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>
         <Mark size={32} />
-        <div className={`min-w-0 font-display leading-[0.98] tracking-[-0.005em] ${muc ? 'text-[0.95rem]' : 'text-[0.82rem]'}`}>
-          {l1}
+        <div className={`min-w-0 font-display leading-[0.98] tracking-[-0.005em] ${muc ? 'text-[0.95rem]' : cbc ? 'cbc-wm text-[0.8rem]' : 'text-[0.82rem]'}`}>
+          <span className={cbc ? 'whitespace-nowrap' : undefined}>{l1}</span>
           <br />
-          {l2} <span className="font-serif text-[0.95rem] normal-case text-muted">’{EVENT.year.slice(2)}</span>
+          {l2} <span className="font-serif text-[0.95rem] normal-case text-muted">’{yr.slice(2)}</span>
         </div>
       </div>
     )
@@ -37,7 +39,7 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
       <div className="flex items-center gap-3">
         <Mark size={44} />
         <div className="eyebrow !text-paper-dim">
-          {muc ? `${t('muenchenEyebrow')} ${EVENT.year}` : `${EVENT.city} · Advent ${EVENT.year}`}
+          {cbc ? t('cbcEyebrow') : muc ? `${t('muenchenEyebrow')} ${EVENT.year}` : `${EVENT.city} · Advent ${EVENT.year}`}
         </div>
       </div>
       <h1 className={`mt-5 font-display text-[clamp(3.1rem,12vw,7.5rem)] ${muc ? 'fx-logo' : ''}`}>
@@ -56,8 +58,10 @@ export function Wordmark({ variant = 'compact', className = '' }: { variant?: 'c
 export function Mark({ size = 32 }: { size?: number }) {
   const active = useApp((s) => s.krampusActive)
   const muc = useApp((s) => s.edition) === 'muenchen'
-  const krampus = active && !muc
+  const cbc = useApp((s) => s.edition) === 'costablanca'
+  const krampus = active && !muc && !cbc
   const gid = useId().replace(/:/g, '')
+  if (cbc) return <CostaMark size={size} />
   if (muc && active) return <LionMark size={size} />
   if (muc) return <MassMark size={size} />
   if (krampus)
@@ -149,6 +153,25 @@ function LionMark({ size }: { size: number }) {
       <circle cx="23.4" cy="19.2" r="1.3" fill="#0e2a4d" />
       <path d="M17.6 22.6h4.8L20 25.2Z" fill="#0e2a4d" />
       <path d="M20 25.2v1.6M17.2 27.4c1.2 1 4.4 1 5.6 0" fill="none" stroke="#0e2a4d" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Costa Blanca Classic: Valencia-orange sun over the Montgó ridge, a road wheel in the sea. Own artwork. */
+function CostaMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0">
+      <rect width="40" height="40" rx="11" fill="#15233f" />
+      <circle cx="20" cy="16" r="8.5" fill="#f08a24" />
+      <path d="M20 4.2v2.4M8.6 8.6l1.7 1.7M31.4 8.6l-1.7 1.7M5 16h2.4M32.6 16H35" stroke="#f6c945" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M0 29 9.5 19.5 14 24 22.5 14.5 40 31V40H0Z" fill="#0f8b9b" />
+      <path d="M22.5 14.5 28 20.4 24.6 21.2 22.5 18.9 20.2 22 18.6 20.2Z" fill="#0b6a78" />
+      <path d="M0 33.5c5-2.2 8 2.2 13 0s8 2.2 13 0 8 2.2 14 0V40H0Z" fill="#fbf3df" />
+      <g transform="translate(29.5 28.6)" fill="none" stroke="#15233f" strokeWidth="1.5">
+        <circle r="5.6" fill="#fbf3df" />
+        <path d="M0-5.6V5.6M-5.6 0H5.6M-4 -4 4 4M4-4-4 4" strokeWidth=".7" />
+        <circle r="1" fill="#15233f" stroke="none" />
+      </g>
     </svg>
   )
 }

@@ -1,15 +1,17 @@
 import { useApp } from '../store/appStore'
-import { krampusStrings, loewenStrings, muenchenStrings, strings, type Lang, type StringKey } from './strings'
+import { costablancaStrings, krampusStrings, loewenStrings, muenchenStrings, strings, type Lang, type StringKey } from './strings'
 
 export function translate(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
   const ds = typeof document !== 'undefined' ? document.documentElement.dataset : undefined
   const krampus = ds?.krampus === '1'
   const muc = ds?.edition === 'muenchen'
+  const cbc = ds?.edition === 'costablanca'
   const loewen = muc && ds?.loewen === '1'
-  // overlay order: Löwen-Modus > München edition > Krampus-Modus (christkindl only) > base
+  // overlay order: Löwen-Modus > München edition > Costa Blanca edition > Krampus-Modus (christkindl only) > base
   let s: string =
     (loewen ? loewenStrings[lang]?.[key] : undefined) ??
     (muc ? muenchenStrings[lang]?.[key] : undefined) ??
+    (cbc ? costablancaStrings[lang]?.[key] : undefined) ??
     (krampus ? krampusStrings[lang]?.[key] : undefined) ??
     strings[lang][key] ??
     strings.de[key] ??

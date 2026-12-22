@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Settings, ShieldCheck } from 'lucide-react'
+import { Info, Settings, ShieldCheck } from 'lucide-react'
 import { useT } from '../i18n'
 import { useApp } from '../store/appStore'
 import { bibNumbers } from '../lib/brand'
@@ -7,7 +7,7 @@ import { Mark, Wordmark } from './brand/Wordmark'
 import { RaceBib } from './brand/RaceBib'
 import { Avatar } from './Avatar'
 import { SharingPill } from './SharingPill'
-import { NAV } from './nav'
+import { NAV, navIcon } from './nav'
 import { KrampusButton } from './krampus/KrampusButton'
 import { KrampusBadge } from './krampus/KrampusBadge'
 import { useKrampusRole } from './krampus/useKrampusRole'
@@ -25,6 +25,8 @@ export function SideRail() {
   const profiles = useApp((s) => s.profiles)
   const open = useApp((s) => s.setSettingsOpen)
   const bib = me ? bibNumbers(profiles)[me.id] : undefined
+  const edition = useApp((s) => s.edition)
+  const cbc = edition === 'costablanca'
   const { iAmKrampus } = useKrampusRole()
   useAdminHash()
 
@@ -41,7 +43,7 @@ export function SideRail() {
       <nav className="mt-10 flex flex-col gap-1.5 px-3 xl:px-4" aria-label="Navigation">
         {NAV.map((x) => {
           const active = tab === x.id
-          const Icon = x.icon
+          const Icon = navIcon(x, edition)
           return (
             <button
               key={x.id}
@@ -59,6 +61,20 @@ export function SideRail() {
             </button>
           )
         })}
+        {cbc && (
+          <button
+            onClick={() => setTab('info')}
+            aria-current={tab === 'info' ? 'page' : undefined}
+            data-testid="tab-info"
+            className={`pressable group relative flex flex-col items-center gap-1.5 rounded-2xl py-3 xl:flex-row xl:gap-4 xl:px-4 xl:py-3.5 ${
+              tab === 'info' ? 'bg-paper text-ink-950' : 'text-muted hover:bg-paper/[0.05] hover:text-paper'
+            }`}
+          >
+            <span className={`hidden numeral text-[0.78rem] xl:block ${tab === 'info' ? 'text-race-600' : 'text-faint'}`}>06</span>
+            <Info size={22} strokeWidth={tab === 'info' ? 2.3 : 1.8} />
+            <span className="font-condensed text-[0.66rem] tracking-[0.12em] xl:text-[0.92rem]">{t('cbcInfoLink')}</span>
+          </button>
+        )}
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-3 px-3 xl:items-stretch xl:px-5">

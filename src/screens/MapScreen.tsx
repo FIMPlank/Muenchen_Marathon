@@ -20,6 +20,9 @@ import { RouteLine } from '../components/map/RouteLine'
 import { NavChooser } from '../components/map/NavChooser'
 import { StopSheet } from '../components/StopSheet'
 import { RegroupButton } from '../components/RegroupButton'
+import { GroupSpread } from '../components/safety/GroupSpread'
+import { ElevationProfile } from '../components/map/ElevationProfile'
+import { StageDayChips, StageRouteLayer, type StageDay } from '../components/map/StageRouteLayer'
 import type { Stop } from '../lib/backend/types'
 
 const MUNICH: LatLng = [48.1372, 11.5795]
@@ -68,6 +71,8 @@ export function MapScreen() {
   const status = useMemo(() => stopStatuses(sortedStops, checklist, me?.id), [sortedStops, checklist, me?.id])
   const finishId = sortedStops[sortedStops.length - 1]?.id
   const muc = useApp((s) => s.edition) === 'muenchen'
+  const cbc = useApp((s) => s.edition) === 'costablanca'
+  const [stageDay, setStageDay] = useState<StageDay>('all')
   const nextStop = sortedStops.find((s) => status[s.id] === 'current') ?? null
   const doneCount = sortedStops.filter((s) => status[s.id] === 'done').length
   const bibs = useMemo(() => bibNumbers(profiles), [profiles])
@@ -155,6 +160,7 @@ export function MapScreen() {
           maxZoom={19}
         />
         <AttributionControl key={wide ? 'w' : 'n'} position={wide ? 'bottomright' : 'topleft'} prefix={false} />
+        {cbc && <StageRouteLayer day={stageDay} padding={fitPadding} />}
         <RouteLine points={route.points} stops={sortedStops} currentStopId={nextStop?.id ?? null} />
         {sortedStops.map((s) => (
           <StopMarker key={s.id} stop={s} status={status[s.id] ?? 'upcoming'} isFinish={s.id === finishId} onSelect={selectStop} compact={zoom < 15} finishLabel={t('mapFinish')} />
@@ -181,6 +187,13 @@ export function MapScreen() {
         <div className="mx-3 h-px bg-paper/10" />
         <MapButton testId="btn-show-all" icon={<Users size={21} strokeWidth={2.1} />} label={t('showEveryone')} onClick={showEveryone} />
       </div>
+
+      {cbc && wide && (
+        <div className="pointer-events-none absolute z-[900] flex max-w-[440px] flex-col gap-2" style={{ left: panelW + 48, right: 96, bottom: 28 }}>
+          <div className="pointer-events-auto"><StageDayChips day={stageDay} onChange={setStageDay} /></div>
+          <ElevationProfile day={stageDay} />
+        </div>
+      )}
 
       {wide ? (
         <RacePanel
@@ -213,6 +226,13 @@ export function MapScreen() {
             <div className="pointer-events-auto self-start">
               <RegroupButton />
             </div>
+            <GroupSpread />
+            {cbc && (
+              <>
+                <div className="pointer-events-auto"><StageDayChips day={stageDay} onChange={setStageDay} /></div>
+                <ElevationProfile day={stageDay} />
+              </>
+            )}
             <div className="chrome pointer-events-auto overflow-hidden rounded-[1.5rem]">
               <Segments stops={sortedStops} status={status} />
               {muc && nextStop && (
@@ -436,8 +456,9 @@ function RacePanel({
       </ol>
 
       {/* footer: SOS */}
-      <div className="flex items-center gap-3 border-t border-paper/10 px-5 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 border-t border-paper/10 px-5 py-3.5">
         <RegroupButton />
+        <div className="basis-full empty:hidden"><GroupSpread /></div>
         <div className="min-w-0 flex-1">
           <div className="font-condensed text-[0.78rem] tracking-[0.12em]">{t('mapLost')}</div>
           <div className="truncate font-serif text-[0.95rem] text-muted">{fallback ? t('routeFallback') : t('regroup')}</div>
